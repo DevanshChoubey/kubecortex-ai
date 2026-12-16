@@ -1808,8 +1808,15 @@ Each screen now has one quiet line (the compact `gLine`) where the notice was. T
 | Nodes, a Ready node without node-exporter | ip-10-4-3-08 shows "not measured" (tooltip: no node-exporter series at 14:06:15); the line names it, "not 0" | `…&ovgap=1` | `e02-nodes-prom-node-left-out.png` |
 | Nodes, checking | Line: looking for Prometheus; CPU and memory unknown, not 0, until it answers | `…&promsrc=notchecked` | `e03-nodes-checking.png` |
 | Nodes, any other source state | Line with the same reason as Capacity, "CPU and memory are unknown, not 0", link Metrics source settings | `…&promsrc=netunreach` (and the others) | `e04-nodes-cant-read.png` |
-| Pods | Line: "No metrics server in this cluster, so pod CPU and memory are unknown, not 0." Columns stay n/a; node-exporter has no per-pod figures | `#screen=pods&metrics=none` | `e05-pods-no-ms.png` |
+| Pods, cAdvisor scraped (owner correction, 2026-12-17) | Line: "CPU and memory from Prometheus, monitoring/kube-prom-prometheus, sampled 14:06:15: containers, from cAdvisor (memory is the working set). No metrics server in this cluster. A pod with no series says not measured, not 0." CPU and Memory filled per pod; a pod with no series (Pending, Completed, never started) says "not measured" | `#screen=pods&metrics=none&promsrc=reachable` (also `promsrc=exporters`: the cAdvisor row there is Scraped) | `e05-pods-prom-cadvisor.png` |
+| Pods, cAdvisor not scraped | Line: Prometheus does not scrape cAdvisor (`container_cpu_usage_seconds_total` has no series); unknown, not 0; link to the setting. Columns n/a | `…&promsrc=reachable&cadv=missing` | `e08-pods-cadvisor-not-scraped.png` |
+| Pods, no usable source | Line with the same reason as Capacity; unknown, not 0 | `…&promsrc=nonefound` (and the others) | `e09-pods-no-source.png` |
 | Nodes, metrics-server | Unchanged | `#screen=nodes` | `e06-nodes-ms.png` |
+
+Pods PromQL (instant, at the same T): CPU `sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{container!="",container!="POD"}[5m]))`,
+memory `sum by (namespace, pod) (container_memory_working_set_bytes{container!="",container!="POD"})`. Rows match on
+namespace and pod name. A pod with no series is "not measured", never 0. New key `cadv=missing` (Mock states "W42 Pods
+cAdvisor").
 
 Web mode, session expired: the item "The SRE agent kept running in the cluster..." is not shown while the agent is
 In progress (`#mode=eks&web=expired`, `e07-web-session-expired.png`). The lock screen never named the agent.

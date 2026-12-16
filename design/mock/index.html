@@ -9014,10 +9014,10 @@ Object.assign(G_SCREEN, {w40tl:"timeline", w40st:"timeline", w40cmp:"compare", w
    2. The SRE agent (the app's built-in AI feature since the Assistant panel was removed on 2026-12-09) is shown
       "In progress" for the public release: every entry point stays visible, disabled, with the same quiet tag;
       nothing happens on click. aiwip=on (default, the release build) | off (the agent as designed).
-   Mock-only state (strings, so the deep-link parser sets them): ovgap "" | 1;  ovcap (panel shortcut, shown from the
+   Mock-only state (strings, so the deep-link parser sets them): cadv "" | missing (Pods: cAdvisor not scraped);  ovgap "" | 1;  ovcap (panel shortcut, shown from the
    state);  aiwip on | off. Not drawn: an External URL source (promext=set) on Overview; it would name the URL.
    ===================================================================== */
-Object.assign(S, {ovgap:"", ovcap:"ms", aiwip:"on"});
+Object.assign(S, {ovgap:"", ovcap:"ms", aiwip:"on", cadv:""});
 document.head.insertAdjacentHTML("beforeend", `<style id="w42css">
 .capunk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .capunk > div{border:1px dashed var(--line-2);border-radius:var(--r-m);padding:10px 12px}
@@ -9133,7 +9133,27 @@ const _podsW42 = SCREENS.pods;
 SCREENS.pods = () => {
   const h = _podsW42();
   if (S.metrics==="ok") return h;
-  const d = w42DropNotice(h, gLine("gauge", "No metrics server in this cluster, so pod CPU and memory are unknown, not 0."));
+  const st = w42OvState(), cadv = (S.promsrc==="reachable" || S.promsrc==="exporters") && S.cadv!=="missing";
+  const svc = `<a class="cite" data-act="promset" data-k="${S.promsrc}"><span class="mono">${W16_SVC.ns}/${W16_SVC.n}</span></a>`;
+  const line = cadv
+    ? gLine("gauge", `CPU and memory from Prometheus, ${svc}, sampled 14:06:15: containers, from cAdvisor (memory is the working set). No metrics server in this cluster. A pod with no series says not measured, not 0.`)
+    : S.promsrc==="reachable" || S.promsrc==="exporters"
+      ? gLine("gauge", `No metrics server in this cluster, and Prometheus does not scrape cAdvisor (<code>container_cpu_usage_seconds_total</code> has no series). Pod CPU and memory are unknown, not 0. ${w42SetLink()}`)
+      : st==="checking"
+        ? gLine("gauge", `No metrics server in this cluster, and ${w42Why()}. Pod CPU and memory are shown when it answers; until then they are unknown, not 0.`)
+        : gLine("gauge", `No metrics server in this cluster, and ${w42Why()}. Pod CPU and memory are unknown, not 0. ${w42SetLink()}`);
+  const d = w42DropNotice(h, line);
+  if (cadv) d.querySelectorAll("table.t").forEach(t => {
+    const ths = [...t.querySelectorAll("thead th")].map(x => x.textContent.trim()), ci = ths.indexOf("CPU"), mi = ths.indexOf("Memory");
+    if (ci<0 || mi<0) return;
+    t.querySelectorAll("tbody tr[data-open]").forEach(tr => {
+      const p = PODS.find(x => x.name===tr.dataset.open), td = tr.children;
+      if (!p || !td[mi]) return;
+      const tip = `title="From Prometheus (cAdvisor), sampled 14:06:15"`, nm = `<span class="muted" title="No cAdvisor series for this pod at 14:06:15">not measured</span>`;
+      td[ci].innerHTML = p.cpu==null ? nm : `<span ${tip}><span class="bar"><i class="${p.cpu>800?"hot":""}" style="width:${Math.min(100,p.cpu/10)}%"></i></span>${fmtCpu(p.cpu)}</span>`;
+      td[mi].innerHTML = p.mem==null ? nm : `<span ${tip}>${p.mem} MiB</span>`;
+    });
+  });
   return d.getElementById("w42ls").innerHTML;
 };
 const _nodesW42 = SCREENS.nodes;
@@ -9165,6 +9185,8 @@ SCREENS.nodes = () => {
 const aiWip = () => S.aiwip!=="off";
 const WIP_TIP = "In progress: the SRE agent is being built and is not part of this release";
 const WIP = `<span class="badge wip" title="${WIP_TIP}">In progress</span>`;
+G_BAR.push(["cadv","W42 Pods cAdvisor",[["","scraped"],["missing","not scraped"]]]);
+G_SCREEN.cadv = () => { if (S.screen!=="pods") go("pods"); };
 G_BAR.push(["aiwip","W42 SRE agent",[["on","In progress (release build)"],["off","working, as designed"]]]);
 /* nothing opens: the screens, the issue page, and every action of the agent */
 const _goW42 = go;
