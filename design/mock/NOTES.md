@@ -19,7 +19,7 @@ sent and picked up), and between desktop and EKS mode (see "SRE agent (2026-12-0
 | Home | House icon at the top of the rail | Across contexts: needs attention, live streams and forwards, pick up, getting started |
 | Signed-out context | Open `edge-lab` | Auth-expired screen with a red freshness line; no data shown as current |
 | Connections | Plus icon in the cluster rail, or the context card in the sidebar | Kubeconfig files, contexts with state, sign-in needed notice, context colour |
-| Overview | `O`, or Cluster > Overview | Ready counts, needs attention, capacity, objects by kind, recent warnings |
+| Overview | `O`, or Cluster > Overview | Ready counts, needs attention, capacity, objects by kind, recent warnings. With no metrics-server, Capacity uses the context's Prometheus or says Unknown (see "Overview capacity without metrics-server (2026-12-17)") |
 | Nodes | Cluster > Nodes | Status, zone, version skew, CPU/memory, cordon, drain, node shell; row opens conditions, taints, allocation |
 | Namespaces | Cluster > Namespaces | Pods and failing pods per namespace; a row click scopes to it |
 | Events | `E` | Reason rail with counts (built from the listed events), All/Warnings switch (All by default), full messages |
@@ -668,7 +668,7 @@ metrics: ..." (`podmet`) and "Range: ..." (`metrange=15m|1h|6h|24h|7d`) in the M
 
 | State | What it shows | Deep link | Shot |
 | --- | --- | --- | --- |
-| NotChecked | Not looked yet. Detection runs the first time a metrics screen is opened on the context, not when the context opens. Check now | `#screen=settings&setPane=context&promsrc=notchecked` | `s01-source-not-checked.png` |
+| NotChecked | Not looked yet. Detection runs the first time a metrics screen is opened on the context, not when the context opens (since 2026-12-17 Overview counts when the context has no metrics-server). Check now | `#screen=settings&setPane=context&promsrc=notchecked` | `s01-source-not-checked.png` |
 | Detected, one candidate | The Service, what it matched (label first, then name), the Services not offered (Alertmanager, operator, exporters). Use this source / Choose another Service | `…&promsrc=detected` | `s02-source-one-found-confirm.png` |
 | Detected, several | Three candidates as radio rows, none chosen; "Use selected" off until one is picked. KubeCortex AI never picks | `…&promsrc=several` | `s03-source-several-pick.png` |
 | Reachable, API server proxy | Flavour and version (from `/api/v1/status/buildinfo`), Service, transport "via the API server proxy", which exporters are scraped (the metric probed for each) | `…&promsrc=reachable` | `s04-source-reachable-proxy.png` |
@@ -1543,6 +1543,8 @@ issue selector (r1 Needs attention, r4 Can wait, r7 Noise, r9 Not triaged, r6 pr
 `none|bearer|basic|sigv4`, `sigv4src` `profile|keys`, `exttest` `|ok|refused|unreach|notprom|offline`;
 `mcp=auto`. Examples: `#screen=sre&gsel=sre:r1&pane=expanded&sent=picked`, `#screen=sre&triage=failed`,
 `#screen=sre&gsel=sre:r6&pane=expanded`, `#screen=settings&setPane=context&promext=set&extauth=sigv4&exttest=ok`.
+Since 2026-12-17 the agent is shown In progress by default: add `&aiwip=off` to every SRE agent link above to see it as
+designed (see "Assistant in progress (2026-12-17)").
 
 **Not drawn.** The Explain-more answer streaming, the Custom-command edit dialog beyond its field, a
 channel push arriving inside a Claude Code session (outside the app), and the agent's own log file.
@@ -1720,11 +1722,144 @@ Scale, Pause and Sync already carry inside the dialog (the "no amber boxes" rule
 | Protected: Trigger now disabled | `#screen=cronjobs&gsel=cronjobs:0&ctx=prod-payments` |
 | Protected: Suspend and Set image prepared for Git | `#confirm=cj-suspend&ctx=prod-payments`, `#confirm=set-image&ctx=prod-payments&screen=deployments&gsel=deployments:2` |
 
+## Overview capacity without metrics-server (2026-12-17)
+
+Owner decision 2026-12-17. A context with no `metrics.k8s.io` but a Reachable Prometheus with node-exporter showed a
+big blue "No metrics server in this cluster" notice above the tiles and "No usage figures" in Capacity. Now Capacity
+draws the CPU and memory rings from the context's metrics source (Settings > This context > Metrics source) when it is
+Reachable, and says "Unknown" (never 0%) when it is not. The big notice is gone from Overview in every state; Capacity
+carries the one quiet source line. When metrics-server is served it is used and Prometheus is not queried for Overview:
+the sources are never merged or averaged (owner decision 2026-12-01). Shots: `../../../w42-shots/` (outside the repo,
+1440x900, light, mock bar hidden). All names are the mock's fictional ones (`staging-eu`,
+`monitoring/kube-prom-prometheus`).
+
+The state follows the existing `metrics` and `promsrc` keys, so it always agrees with Settings > This context. The
+Mock states panel has "W42 Overview capacity: ...", which sets both and stays on Overview (the `promsrc` select jumps
+to Settings). New key `ovgap=1`: one Ready node has no node-exporter series.
+
+| State | What Capacity shows | Deep link | Shot |
+| --- | --- | --- | --- |
+| a. No metrics-server, Prometheus reachable | Rings: CPU 58% "6.90 of 12 cores, 3 nodes", memory 64% "29.9 of 46.8 GiB, 3 nodes". "From Prometheus, monitoring/kube-prom-prometheus, sampled 14:06:15. No metrics server here, so the metrics source is used." "Whole nodes, from node-exporter. Left out and named here: ip-10-4-1-90 (NotReady)." The Service name links to the setting. No notice above the tiles | `#screen=overview&metrics=none&promsrc=reachable` | `a01-overview-prom.png` |
+| a. Same, a Ready node without node-exporter | Rings over the 2 matched nodes only: 80% "6.42 of 8 cores, 2 nodes", 84% "26.3 of 31.2 GiB, 2 nodes"; left out and named: **ip-10-4-3-08** (Ready, but no node-exporter series; not counted as 0) and ip-10-4-1-90 (NotReady) | `#screen=overview&metrics=none&promsrc=reachable&ovgap=1` | `a02-overview-prom-node-left-out.png` |
+| b. Checking (detection runs as Overview opens) | Skeleton rings (track only, the Wave 18 loading look). "No metrics server in this cluster. Looking for Prometheus in staging-eu. Nothing is shown until it answers; this is not 0%." | `#screen=overview&metrics=none&promsrc=notchecked` | `b01-overview-checking.png` |
+| b. Checking a source the user set | As above: "Checking the metrics source you set, monitoring/kube-prom-prometheus." | `…&promsrc=configured` | `b07-overview-checking-set.png` |
+| b. None found | CPU Unknown, Memory Unknown (dashed boxes, no ring, so nothing reads as 0%). "No metrics server in this cluster, and no Prometheus was found when KubeCortex AI looked at 14:02:10. This is not 0%." Link **Set a metrics source** | `…&promsrc=nonefound` | `b02-overview-none-found.png` |
+| b. Found, not confirmed (one, or several) | Unknown. "Prometheus was found (monitoring/kube-prom-prometheus). KubeCortex AI uses it only after you confirm it." Link **Confirm it in Metrics source settings** (several: "Pick one in ...") | `…&promsrc=detected`, `…&promsrc=several` | `b04-overview-not-confirmed.png` |
+| b. Can't be read (every failure status) | Unknown. "Prometheus can't be read:" and the short cause from the Settings card (control plane can't reach the pod, `services/proxy` 403, auth proxy 401, wrong Service, no endpoints, couldn't look, no answer in 10 s, Service not found, other). Link **Details in Metrics source settings** | `…&promsrc=netunreach` (or any failure value) | `b03-overview-cant-read.png` |
+| b. node-exporter not scraped | Unknown. "Prometheus does not scrape node-exporter (`node_memory_MemTotal_bytes` has no series), so whole-node figures can't be read." Link to the setting | `…&promsrc=exporters` | `b05-overview-no-node-exporter.png` |
+| b. Metrics source off | Unknown. "the metrics source is off for staging-eu." Link to the setting | `…&promsrc=off` | `b06-overview-source-off.png` |
+| c. metrics-server served | Unchanged: rings "from metrics-server, sampled 14:06:30" (checked: with `aiwip=off` the render matches the pre-change shot except the animated Live dot) | `#screen=overview` | `c01-overview-ms.png` (with the SRE agent tag), `before-02-overview-ms.png` |
+
+Before: `before-01-overview-no-ms.png` (`#screen=overview&metrics=none` on 5eddfb5).
+
+### PromQL (instant queries, all at one evaluation time T, shown as "sampled T")
+
+Per node-exporter series, keeping every target label (`instance`, `job`, and `node` where relabelling adds it), so
+the matching and duplicate rules below can see them:
+
+- Cores: `count without (cpu, mode) (node_cpu_seconds_total{mode="idle"})`
+- CPU used, cores: `count without (cpu, mode) (node_cpu_seconds_total{mode="idle"}) - sum without (cpu, mode) (rate(node_cpu_seconds_total{mode="idle"}[5m]))`,
+  that is (1 - average idle rate) x cores. iowait and steal count as used.
+- Memory total: `node_memory_MemTotal_bytes`
+- Memory used: `node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes`
+
+The ring is the sum of used over the sum of total, over the **same** matched nodes. Both the numerator and the
+denominator come from node-exporter (cores, MemTotal), not from the Node's capacity in the API, so one figure never
+mixes two sources. MemTotal is a little below the Node's capacity, so the mock says 46.8 GiB where metrics-server's
+panel says 48. Cores show two decimals; GiB show tenths, used rounded up and totals rounded down (the Wave 17 rule).
+
+**Matching series to Nodes**, in order, per Ready Node:
+1. a `node` label on the series equal to the Node name (kube-prometheus style relabelling);
+2. else `instance` equal to the Node name;
+3. else the host part of `instance` (port removed) equal to one of the Node's `InternalIP` addresses.
+
+A Ready Node with no match, with a series older than the query's 5 m lookback, or with too few samples for the 5 m
+rate is **left out and named** ("no node-exporter series"), never counted as 0, and the ring says how many nodes it
+covers. Two series for one Node (scraped by two jobs) also leave that Node out, named; they are never summed or
+averaged: after the aggregation above, a Node that matches more than one series (any label differs, for example
+`job`) is a duplicate. NotReady Nodes are left out and named, as in the metrics-server panel. Series that match no Node (another
+machine scraped by the same Prometheus) are ignored. If no Node matches at all, Capacity is the "node-exporter not
+scraped" Unknown state.
+
+### What this changes in earlier notes
+
+- Wave 16 said metrics-server is the only source of "now" figures and Prometheus gives history only (pod tab p20
+  keeps "now" unknown without metrics-server). Overview Capacity is the exception from 2026-12-17: with no
+  metrics-server it shows Prometheus figures, labelled with the source, the time and "Whole nodes, from
+  node-exporter" (host figures, not the pods' working set that metrics-server reports). The pod tab is unchanged.
+- Detection (Settings row "NotChecked") ran the first time a metrics screen opened. Overview now counts as a metrics
+  screen **when the context does not serve `metrics.k8s.io`**; with metrics-server it does not start detection.
+- Not drawn: an External URL source (`promext=set`) on Overview. It follows the same states and names the URL instead
+  of the Service.
+- The "No metrics server in this cluster" notice is removed from Overview only. Pods and Nodes still show it (owner
+  question below).
+
+### Questions for the owner
+
+1. Pods and Nodes still show the big notice with metrics-server missing. Remove it there too (one quiet line), and
+   should the Nodes CPU and memory columns also use node-exporter when the source is Reachable?
+2. The Overview "Checking" state starts detection on open. Should a context with no metrics-server and a source that
+   was never confirmed (`detected`) ask "Use it?" inline in Capacity, as the pod tab does, instead of linking to Settings?
+
+## Assistant in progress (2026-12-17)
+
+Owner decision 2026-12-17: for the public release (Twitter, Reddit) the built-in AI assistant must not be usable.
+Every entry point stays visible, disabled, with one quiet tag, `In progress` (the existing `.badge` pill, outlined,
+grey); nothing happens on click, key or deep link. Mock key `aiwip=on` (default, the release build) or `off` (as
+designed, every earlier shot); Mock states panel: "W42 SRE agent: ...".
+
+**Which feature this is.** The Assistant panel, `Ctrl+I`, the sparkle button and Settings > Assistant were removed on
+2026-12-09 and replaced by the SRE agent (see "SRE agent (2026-12-09)"); the app has no Assistant either. The only
+built-in AI feature left is the SRE agent (triage and Explain more run an AI command; Send to AI fills the MCP
+outbox), so that is what the mock marks In progress. This is an owner exception, dated 2026-12-17, to F7 (no
+greyed-out placeholders) and to the PR 56 rule "not drawn disabled meanwhile".
+
+**Entry points changed** (all only while `aiwip=on`):
+
+| # | Where | Now | Shot |
+| --- | --- | --- | --- |
+| 1 | Sidebar, Go to group: "SRE agent" with its count | Label greyed, count replaced by the tag, not clickable, tooltip says why | every shot (`d01` to `d10`) |
+| 2 | Cluster rail (rail shell): SRE agent item | Dimmed, badge removed, tooltip "SRE agent: in progress, not part of this release"; no tag (the rail has no room) | `d09-rail.png` (`#screen=overview&rail=on`) |
+| 3 | `W` key (Go keys) | Does nothing | |
+| 4 | Keyboard map (`?`): "SRE agent  W" | Kept, tagged | `d08-keymap.png` (`#screen=overview&keys=1`) |
+| 5 | Go to (`Ctrl+K`): screen "SRE agent", the issue rows ("Issue in ..."), command "SRE agent settings" | Listed, tagged, Enter and click do nothing | `d07-palette.png` (`#screen=overview&pal=sre`), `d10-palette-commands.png` (`&pal=>`) |
+| 6 | Home: Issues card (top 3 issues, All issues) | Card kept with the tag and one line: being built, not in this release; Problems still lists what is failing | `d01-home-issues-card.png` (`#screen=home`) |
+| 7 | Overview, Needs attention: "Issue" button | Disabled, tagged | `c01-overview-ms.png` |
+| 8 | Problems: "Open issue" on every row | Disabled, tagged ("AI CLI" next to it still works) | `d05-problems.png` (`#screen=problems`) |
+| 9 | Pod pane notice "Container gateway keeps crashing", and the Deployment pane "Rollout stuck" notice (payments-gateway): "Open issue" | Disabled, tagged | `d06-pod-pane-open-issue.png` (`#screen=pods&sel=5&pane=expanded`) |
+| 10 | Settings nav: AI tools > SRE agent | Tagged; the pane still opens | `d04-settings-sre.png` |
+| 11 | Settings > SRE agent pane | One line with the tag: "being built and is not part of this release. Its settings are shown as they will be; none can be changed yet." Every control disabled and dimmed; the agent shows Off and triage Off | `d04-settings-sre.png` (`#screen=settings&setPane=sre`) |
+| 12 | The SRE agent screen and the issue page (deep links, mock bar) | A tagged empty page: in progress, nothing watched, triaged or sent; Open Problems. No issue pane opens | `d02-sre-deep-link.png` (`#screen=sre`), `d03-issue-deep-link.png` (`#screen=issue&iss=r1`), `d11-issue-pane-deep-link.png` (`#screen=sre&gsel=sre:r1&pane=expanded`) |
+| 13 | Every SRE action (`sre*`, `openissue`): Pause, Resume, Triage now, Explain more, Send to AI, Dismiss, Snooze, Mute, Test | Do nothing | |
+
+New mock-only deep link for these shots: `pal=<text>` opens Go to with the text typed. The tag sits beside a disabled
+button, not inside it, so it reads the same everywhere. Checked by script in a scratch copy: `W`, `openissue`,
+`sresettings`, a click on the sidebar item, on a disabled Open issue and on a tagged Go to row all leave the screen
+unchanged (Go to stays open); with `aiwip=off`, `W` opens the agent.
+
+**Not changed** (separate features that stay working): MCP server (tokens, clients, Connect your AI tool), CLI
+tools, Agent access, "Ask in your AI CLI" (it starts the user's own CLI tool in a terminal tab; it is not built in).
+
+**Questions for the owner**
+
+1. Is the SRE agent what "the built-in AI assistant" means, and how much of it? Drawn is **A**: the whole agent (issues
+   list, issue page, Home card, Open issue buttons, settings). **B**, not drawn: keep the Issues list and issue page
+   (the detectors run no model) and tag only the AI parts: triage and its verdicts, Explain more, Send to AI, and the
+   Triage command settings. If you meant something else (for example "Ask in your AI CLI"), say which and the tag moves
+   there. `aiwip=off` shows the agent as designed.
+2. The MCP pane still reads "Started with the SRE agent" (`mcp=auto` is the default since 2026-12-09), the MCP tools
+   `kubecortex_issues` and `kubecortex_issue` serve the agent's outbox, and Connect your AI tool says sent issues are
+   pushed into Claude Code sessions. Left alone as asked. With the agent in progress, should the MCP server default
+   to off, and those two tools and that sentence be hidden?
+3. The lock screen and the web-mode session-expiry text mention the SRE agent ("kept running"). Reword them for the
+   release?
+4. Should the tag also sit on the rail item (2), at the cost of a wider rail?
+
 ## Limitations of the mock
 
 - Buttons other than navigation, confirmations, dialogs and toggles do nothing. The "Mock states"
   panel can be collapsed from its title.
-- The SRE agent's issues are fixed fictional data on staging-eu, kind-dev and prod-payments. Pause and
+- The SRE agent is In progress by default (`aiwip=on`, 2026-12-17); set `aiwip=off` for what follows. Its issues are fixed fictional data on staging-eu, kind-dev and prod-payments. Pause and
   Resume, the filters, Send to AI, Dismiss, Snooze, Mute, Explain more and the mock-bar states work; the
   typed question goes nowhere and the answer is fixed text.
 - Counts in the sidebar are fixed numbers (Wave 19 derives the red counts from the mock data); in the app every count comes from `kubecortex-api` (rule C5).

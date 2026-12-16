@@ -8996,6 +8996,187 @@ G_BAR.push(
   ["w40dry","W40 Workload action dry run",[["","passed"],["refused","refused"]]]);
 Object.assign(G_SCREEN, {w40tl:"timeline", w40st:"timeline", w40cmp:"compare", w40noise:"compare", w40pm:"perms", w40ps:"perms", w40perm:"perms", w40v:"vulns", w40c:"cost"});
 
+/* =====================================================================
+   W42 (2026-12-17), two owner decisions. NOTES.md: "Overview capacity without metrics-server (2026-12-17)" and
+   "Assistant in progress (2026-12-17)".
+   1. Overview > Capacity: with no metrics.k8s.io, the rings come from the context's metrics source (Prometheus,
+      node-exporter) when it is Reachable; otherwise Capacity says CPU and memory are unknown (never 0%). The big
+      "No metrics server" notice is gone from Overview in every state. metrics-server, when served, is used and
+      Prometheus is not; the two are never merged or averaged. The state follows `metrics` and `promsrc`:
+        metrics=ok                          unchanged (metrics-server)
+        promsrc=reachable                   rings from Prometheus; ovgap=1 adds a Ready node with no node-exporter series
+        promsrc=notchecked|configured       checking: detection (or the first check) runs when Overview opens
+        promsrc=detected|several            found, not confirmed: not used until the user confirms it
+        promsrc=exporters                   node-exporter not scraped: unknown
+        promsrc=off | nonefound             unknown, with why
+        any other promsrc                   unknown: Prometheus can't be read, with the short reason
+      The "W42 Overview capacity" select sets metrics and promsrc together and stays on Overview.
+   2. The SRE agent (the app's built-in AI feature since the Assistant panel was removed on 2026-12-09) is shown
+      "In progress" for the public release: every entry point stays visible, disabled, with the same quiet tag;
+      nothing happens on click. aiwip=on (default, the release build) | off (the agent as designed).
+   Mock-only state (strings, so the deep-link parser sets them): ovgap "" | 1;  ovcap (panel shortcut, shown from the
+   state);  aiwip on | off. Not drawn: an External URL source (promext=set) on Overview; it would name the URL.
+   ===================================================================== */
+Object.assign(S, {ovgap:"", ovcap:"ms", aiwip:"on"});
+document.head.insertAdjacentHTML("beforeend", `<style id="w42css">
+.capunk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.capunk > div{border:1px dashed var(--line-2);border-radius:var(--r-m);padding:10px 12px}
+.capunk .nm{font-weight:500}
+.capunk b{display:block;font-size:15px;font-weight:600;color:var(--ink-2);margin-top:2px}
+.capsrc{font-size:12px;color:var(--ink-3)}
+.capsrc + .capsrc{margin-top:4px}
+.badge.wip{background:transparent;box-shadow:inset 0 0 0 1px var(--line-2);color:var(--ink-3);font-weight:500;white-space:nowrap;flex:none}
+.wipbtn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#nav a.wipnav{cursor:default;color:var(--ink-3)}
+#nav a.wipnav:hover{background:transparent}
+#nav a.wipnav .count{display:inline-flex}
+#rail .ri.wipri{opacity:.45;cursor:default}
+.set-nav a .badge.wip{margin-left:auto}
+.palette li.wipli{color:var(--ink-3);cursor:default}
+.palette li.wipli .badge.wip{margin-left:8px}
+.keymap .kr .badge.wip{margin-left:6px}
+.wipline{display:flex;gap:10px;align-items:center;padding:8px 0 4px;color:var(--ink-2)}
+fieldset.wipset{border:0;margin:0;padding:0;min-width:0;opacity:.55;pointer-events:none}
+</style>`);
+
+/* ---------- 1. Overview capacity ---------- */
+const W42_FAIL = {
+  netunreach:"the control plane can't reach the Prometheus pod (dial timeout through the API server proxy)",
+  netunreachnopf:"the control plane can't reach the Prometheus pod, and your account may not use port-forward",
+  forbidden:"your account may not use <code>services/proxy</code> (403)",
+  forbiddenpf:"your account may not use <code>services/proxy</code> (403); port-forward is allowed",
+  authrefused:"the auth proxy in front of Prometheus refused the request (401)",
+  wrongport:"the Service that is set does not answer as Prometheus",
+  unreachable:"the Prometheus Service has no ready endpoints",
+  couldntlook:"KubeCortex AI could not list Services to look for it",
+  proxytimeout:"no answer through the API server proxy in 10 s",
+  proxytimeoutnopf:"no answer through the API server proxy in 10 s",
+  nosvc:"the Service that is set does not exist",
+  otherfail:"reading it failed"};
+function w42OvState(){
+  if (S.metrics==="ok") return "ms";
+  const s = S.promsrc;
+  if (s==="reachable") return S.ovgap==="1" ? "promgap" : "prom";
+  if (s==="notchecked" || s==="configured") return "checking";
+  if (s==="detected" || s==="several") return "confirm";
+  if (s==="exporters" || s==="off" || s==="nonefound") return s==="nonefound" ? "none" : s;
+  return "fail";
+}
+function w42Capacity(){
+  const st = w42OvState(), c = ctx().name, s = S.promsrc;
+  const link = (l="Metrics source settings") => `<a class="cite" data-act="promset" data-k="${s}">${ic("gear")}${l}</a>`;
+  const ring = (name, used, cap, unit, nodes) => { const p = Math.round(used/cap*100);
+    return `<div class="gauge"><div class="ring" style="--p:${p}"><b>${p}%</b></div><div><div class="nm">${name}</div><div class="muted">${unit==="cores"?used.toFixed(2):used} of ${cap} ${unit}, ${nodes} nodes</div></div></div>`; };
+  const line = t => `<div class="capsrc">${t}</div>`;
+  const svc = `<a class="cite" data-act="promset" data-k="${s}" title="Settings > This context > Metrics source"><span class="mono">${W16_SVC.ns}/${W16_SVC.n}</span></a>`;
+  if (st==="prom" || st==="promgap"){
+    const g = st==="promgap", n = g ? 2 : 3;
+    const cpu = g ? [6.42, 8] : [6.90, 12], mem = g ? [26.3, 31.2] : [29.9, 46.8];
+    const left = g ? `<b>ip-10-4-3-08</b> (Ready, but no node-exporter series; not counted as 0) and ip-10-4-1-90 (NotReady)` : "ip-10-4-1-90 (NotReady)";
+    return `<div class="gauges" style="margin-bottom:14px">${ring("CPU", cpu[0], cpu[1], "cores", n)}${ring("Memory", mem[0], mem[1], "GiB", n)}</div>
+      ${line(`From Prometheus, ${svc}, sampled 14:06:15. No metrics server here, so the metrics source is used.`)}
+      ${line(`Whole nodes, from node-exporter. Left out and named here: ${left}.`)}`;
+  }
+  if (st==="checking") return `<div class="gauges" style="margin-bottom:14px">${skGauge("CPU")}${skGauge("Memory")}</div>
+      ${line(s==="configured" ? `No metrics server in this cluster. Checking the metrics source you set, <span class="mono">${W16_SVC.ns}/${W16_SVC.n}</span>. Nothing is shown until it answers; this is not 0%.`
+        : `No metrics server in this cluster. Looking for Prometheus in ${c}. Nothing is shown until it answers; this is not 0%.`)}`;
+  const why = {
+    confirm: s==="several" ? "3 possible Prometheus Services were found. KubeCortex AI uses one only after you pick it" : `Prometheus was found (<span class="mono">${W16_SVC.ns}/${W16_SVC.n}</span>). KubeCortex AI uses it only after you confirm it`,
+    exporters: "Prometheus does not scrape node-exporter (<code>node_memory_MemTotal_bytes</code> has no series), so whole-node figures can't be read",
+    off: `the metrics source is off for ${c}`,
+    none: "no Prometheus was found when KubeCortex AI looked at 14:02:10",
+    fail: `Prometheus can't be read: ${W42_FAIL[s] || "reading it failed"}`}[st];
+  const label = {confirm: s==="several" ? "Pick one in Metrics source settings" : "Confirm it in Metrics source settings", off:"Metrics source settings", none:"Set a metrics source", exporters:"Metrics source settings", fail:"Details in Metrics source settings"}[st];
+  return `<div class="capunk"><div><div class="nm">CPU</div><b>Unknown</b></div><div><div class="nm">Memory</div><b>Unknown</b></div></div>
+    ${line(`No metrics server in this cluster, and ${why}. This is not 0%.`)}<div style="margin-top:6px">${link(label)}</div>`;
+}
+const _overviewW42 = SCREENS.overview;
+SCREENS.overview = () => {
+  const h = _overviewW42();
+  if (S.metrics==="ok") return h;
+  const d = new DOMParser().parseFromString(`<div id="w42ov">${h}</div>`, "text/html");
+  d.querySelectorAll(".notice").forEach(n => { if ((n.querySelector(".tt")?.textContent||"").startsWith("No metrics server")) n.remove(); });
+  const cap = [...d.querySelectorAll(".panel")].find(p => (p.querySelector("h2")?.textContent||"").trim()==="Capacity");
+  const empty = cap?.querySelector(".empty");
+  if (empty) empty.outerHTML = w42Capacity();
+  return d.getElementById("w42ov").innerHTML;
+};
+G_BAR.push(["ovcap","W42 Overview capacity",[["ms","metrics-server"],["prom","no metrics-server, Prometheus reachable"],["promgap","no metrics-server, Prometheus, a node without node-exporter"],["checking","no metrics-server, checking Prometheus"],["confirm","no metrics-server, Prometheus found, not confirmed"],["none","no metrics-server, no Prometheus found"],["fail","no metrics-server, Prometheus can't be read"],["exporters","no metrics-server, node-exporter not scraped"],["off","no metrics-server, metrics source off"]]]);
+G_SCREEN.ovcap = () => {
+  const v = $('#mockbar select[data-mock="ovcap"]')?.value || "";
+  const m = {ms:["ok","reachable",""], prom:["none","reachable",""], promgap:["none","reachable","1"], checking:["none","notchecked",""], confirm:["none","detected",""], none:["none","nonefound",""], fail:["none","netunreach",""], exporters:["none","exporters",""], off:["none","off",""]}[v];
+  if (m){ S.metrics = m[0]; S.promsrc = m[1]; S.promvia = "proxy"; S.ovgap = m[2]; }
+  go("overview");
+};
+
+/* ---------- 2. SRE agent: In progress ---------- */
+const aiWip = () => S.aiwip!=="off";
+const WIP_TIP = "In progress: the SRE agent is being built and is not part of this release";
+const WIP = `<span class="badge wip" title="${WIP_TIP}">In progress</span>`;
+G_BAR.push(["aiwip","W42 SRE agent",[["on","In progress (release build)"],["off","working, as designed"]]]);
+/* nothing opens: the screens, the issue page, and every action of the agent */
+const _goW42 = go;
+go = function(id){ if (aiWip() && (id==="sre" || id==="issue")) return; return _goW42(id); };
+const _actW42 = act;
+act = function(a, el){ if (aiWip() && (a==="openissue" || /^sre/.test(a))) return; return _actW42(a, el); };
+/* a deep link to the screens shows the same tag, never a working page */
+const w42WipPage = title => `<div class="vh"><div class="vh-top"><h1>${title}</h1>${WIP}<span class="sp"></span></div></div><div class="vb"><div class="vb-main"><div class="empty" style="max-width:600px;margin:24px auto"><div class="eic">${ic("pulse")}</div><h2>The SRE agent is in progress</h2>
+  It is being built and is not part of this release. Nothing is watched or triaged, and nothing is sent to an AI tool. Problems still lists what is failing in ${ctx().name}.
+  <div style="display:flex;gap:6px;justify-content:center;margin-top:12px"><button class="btn" data-go="problems">Open Problems</button></div></div></div></div>`;
+{ const _sre = SCREENS.sre, _iss = SCREENS.issue;
+  SCREENS.sre = () => aiWip() ? w42WipPage("SRE agent") : _sre();
+  SCREENS.issue = () => aiWip() ? w42WipPage("Issue") : _iss(); }
+/* Home: the Issues card keeps its place, tagged, with one line */
+const _homeW42 = SCREENS.home;
+SCREENS.home = () => {
+  const h = _homeW42();
+  if (!aiWip()) return h;
+  const d = new DOMParser().parseFromString(`<div id="w42home">${h}</div>`, "text/html");
+  const card = [...d.querySelectorAll(".panel")].find(p => (p.querySelector("h2")?.textContent||"").trim().startsWith("Issues"));
+  if (card) card.innerHTML = `<h2>${ic("pulse")}Issues<span class="sp"></span>${WIP}</h2><div class="muted">The SRE agent is being built and is not part of this release, so no issues are found or ranked here. Problems in each cluster still lists what is failing.</div>`;
+  return d.getElementById("w42home").innerHTML;
+};
+/* Settings > SRE agent: the pane opens, says so in one line, and every control is disabled. It shows the agent as Off */
+{ const p = SET_PANES.sre;
+  if (p) p[1] = () => { if (!aiWip()) return srePane();
+    const keep = [S.agent, S.triage, S.sretest]; S.agent = "off"; S.triage = "off"; S.sretest = "";
+    const h = srePane().replace(/ checked(?=[ >])/g, ""); [S.agent, S.triage, S.sretest] = keep;
+    return `<div class="wipline">${WIP}<span>The SRE agent is being built and is not part of this release. Its settings are shown as they will be; none can be changed yet.</span></div><fieldset class="wipset" disabled aria-disabled="true">${h}</fieldset>`; }; }
+/* Go to (Ctrl+K): the SRE agent screen, its issues and "SRE agent settings" are listed, tagged, and do nothing */
+PAL_ITEMS.forEach(i => { if (i.go==="sre" || i.iss || i.act==="sresettings") i.wip = true; });
+const _runPalW42 = runPal;
+runPal = function(i){ if (aiWip() && i?.wip) return; return _runPalW42(i); };
+const _drawPalW42 = drawPal;
+drawPal = function(q){ _drawPalW42(q); if (!aiWip()) return;
+  const m = palMatches(q);
+  document.querySelectorAll("#pal-list li[data-pi]").forEach(li => { const it = m[+li.dataset.pi]; if (!it?.wip) return;
+    li.classList.add("wipli"); li.setAttribute("aria-disabled", "true"); li.title = WIP_TIP; li.querySelector(".kind")?.insertAdjacentHTML("beforebegin", WIP); }); };
+/* Keyboard map: W stays listed, tagged; the key does nothing (go above) */
+const _keymapW42 = openKeymap;
+openKeymap = function(){ _keymapW42(); if (!aiWip()) return;
+  document.querySelectorAll(".keymap .kr > span:first-child").forEach(s => { if (s.textContent==="SRE agent") s.insertAdjacentHTML("beforeend", WIP); }); };
+/* after each render: sidebar item, rail item, Settings nav, and every Open issue button */
+function w42After(){
+  if (!aiWip()) return;
+  document.querySelectorAll('#nav a[data-go="sre"]').forEach(a => {
+    a.removeAttribute("data-go"); a.classList.add("wipnav"); a.setAttribute("aria-disabled", "true"); a.setAttribute("aria-current", "false");
+    a.title = WIP_TIP; a.setAttribute("aria-label", "SRE agent, in progress");
+    const c = a.querySelector(".count"); if (c) c.innerHTML = WIP; else a.insertAdjacentHTML("beforeend", `<span class="count">${WIP}</span>`); });
+  document.querySelectorAll('#rail .ri[data-go="sre"]').forEach(b => {
+    b.removeAttribute("data-go"); b.classList.add("wipri"); b.setAttribute("aria-disabled", "true"); b.setAttribute("aria-current", "false");
+    b.dataset.tip = "SRE agent: in progress, not part of this release"; b.setAttribute("aria-label", "SRE agent, in progress"); b.querySelector(".bdg")?.remove(); });
+  document.querySelectorAll('.set-nav a[data-pane="sre"]').forEach(a => { if (!a.querySelector(".badge.wip")) a.insertAdjacentHTML("beforeend", WIP); });
+  document.querySelectorAll('button[data-act="openissue"]').forEach(b => {
+    b.removeAttribute("data-act"); b.disabled = true; b.title = WIP_TIP;
+    const w = document.createElement("span"); w.className = "wipbtn"; b.replaceWith(w); w.append(b); w.insertAdjacentHTML("beforeend", WIP); });
+}
+const _renderW42 = render;
+render = function(){ S.ovcap = w42OvState(); _renderW42(); w42After(); };
+/* mock-only deep link for screenshots: &pal=<text> opens Go to with that text typed (for example pal=sre) */
+const _prodAfterW42 = prodAfterRender;
+prodAfterRender = function(){ _prodAfterW42();
+  const q = new URLSearchParams(location.hash.slice(1)).get("pal");
+  if (q!==null){ openPalette(); $("#pal").value = q; palIdx = 0; drawPal(q); } };
 /* mock-only deep link for review and screenshots: #screen=issue&iss=r1&agent=paused&theme=dark&ctx=staging-eu */
 try{ const h=new URLSearchParams(location.hash.slice(1)); for(const [k,v] of h){ if(k==="theme") document.documentElement.dataset.theme=v; else if(k==="screen") S.screen=v; else if(k==="ctx") S.ctx=v; else if(k==="mockmin") mockMin=(v==="1"); else if(k==="mockbar") mockMin=v==="0"; else if(k==="hsel") S.hsel=v; else if(k==="chk") S.chk=v.split(",").map(i=>PODS[+i]?.name).filter(Boolean); else if(k==="colsOpen") S.colsOpen=v==="1"; else if(k==="hideCols") v.split(",").forEach(c=>S.hideCols[c]=true); else if(k==="sel") S.sel=PODS[+v]?PODS[+v].name:v; else if(k==="gsel"){ const [a,b]=v.split(":"); S.gsel={kind:a,key:b}; } else if(k in S && typeof S[k]==="string") S[k]=v; } if(S.term==="noshell"){ S.dockTab=1; S.dock=true; } }catch(e){}
 try{ const q=new URLSearchParams(location.hash.slice(1)).get("q"); if(q!==null) S.lq[lfKey()]=q; }catch(e){}
