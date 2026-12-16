@@ -2743,7 +2743,7 @@ function renderWebGate(){
    busy:`<div class="notice"><div>If nothing happens in 2 minutes the sign-in stops. Nothing has been signed in or changed yet.</div></div><div style="display:flex;gap:8px;justify-content:center"><button class="btn" data-act="signincancel" id="si-go">Cancel</button></div>`,
    failed:`<div class="notice bad"><div><div class="tt">Sign-in failed</div>id.example.com did not accept the request: the sign-in link had expired (login_timeout). Nobody was signed in and nothing was changed. Sign in again from the start. If it keeps failing, ask your administrator to check the issuer URL in the chart values.</div></div>
      <div style="display:flex;gap:8px;justify-content:center"><button class="btn primary" data-act="signin" id="si-go">${ic("sign-in")}Sign in again</button></div>`,
-   expired:`<ul><li>Confirmations that were waiting were cancelled: 1 (restart of deployment fraud-score in payments, staging-eu). Nothing was applied. Open it again to confirm it after you sign in.</li><li>Open logs, exec sessions and watches in this tab were stopped.</li><li>The SRE agent kept running in the cluster. Approval requests are still waiting; none was approved or declined by this expiry.</li></ul>
+   expired:`<ul><li>Confirmations that were waiting were cancelled: 1 (restart of deployment fraud-score in payments, staging-eu). Nothing was applied. Open it again to confirm it after you sign in.</li><li>Open logs, exec sessions and watches in this tab were stopped.</li>${aiWip()?"":`<li>The SRE agent kept running in the cluster. Approval requests are still waiting; none was approved or declined by this expiry.</li>`}</ul>
      <div style="display:flex;gap:8px;justify-content:center"><button class="btn primary" data-act="signin" id="si-go">${ic("sign-in")}Sign in again</button></div>
      <div class="webnote">${ic("info")}<span>A session ends after 1 hour without activity, or 8 hours after sign-in. Yours was idle for 61 minutes.</span></div>`}[w];
   el.innerHTML = `<div class="card wide" role="dialog" aria-modal="true" aria-labelledby="si-t"><span class="dic">${ic(head[0], w==="busy"?"spin":"")}</span><h2 id="si-t" style="font-size:17px">${head[1]}</h2><p class="muted" style="margin:4px 0 12px">${head[2]}</p>${body}</div>`;
@@ -9106,9 +9106,61 @@ G_SCREEN.ovcap = () => {
   const v = $('#mockbar select[data-mock="ovcap"]')?.value || "";
   const m = {ms:["ok","reachable",""], prom:["none","reachable",""], promgap:["none","reachable","1"], checking:["none","notchecked",""], confirm:["none","detected",""], none:["none","nonefound",""], fail:["none","netunreach",""], exporters:["none","exporters",""], off:["none","off",""]}[v];
   if (m){ S.metrics = m[0]; S.promsrc = m[1]; S.promvia = "proxy"; S.ovgap = m[2]; }
-  go("overview");
+  if (!["overview","nodes","pods"].includes(S.screen)) go("overview");
 };
 
+/* ---------- 1b. Pods and Nodes without metrics-server (owner, 2026-12-17): no big notice; one quiet line. Nodes fill
+   CPU and memory from node-exporter when the metrics source is Reachable (same matching and left-out rules as
+   Capacity); a node that is not measured says so and is never 0. Pods have no per-pod source here and stay unknown. */
+const W42_PNODES = {"ip-10-4-1-21.example.internal":[2.86,4,11.9,15.6], "ip-10-4-2-57.example.internal":[3.56,4,14.4,15.6], "ip-10-4-3-08.example.internal":[0.48,4,3.6,15.6]};
+const W42_GAPNODE = "ip-10-4-3-08.example.internal";
+function w42Why(){
+  const st = w42OvState(), s = S.promsrc, c = ctx().name;
+  return {checking: s==="configured" ? "the metrics source you set is being checked" : `KubeCortex AI is looking for Prometheus in ${c}`,
+    confirm: s==="several" ? "3 possible Prometheus Services were found; none is used until you pick one" : "Prometheus was found but is used only after you confirm it",
+    exporters: "Prometheus does not scrape node-exporter", off: `the metrics source is off for ${c}`,
+    none: "no Prometheus was found when KubeCortex AI looked at 14:02:10",
+    fail: `Prometheus can't be read: ${W42_FAIL[s] || "reading it failed"}`}[st] || "";
+}
+const w42SetLink = () => `<a class="cite" data-act="promset" data-k="${S.promsrc}">Metrics source settings</a>`;
+function w42DropNotice(h, line){
+  const d = new DOMParser().parseFromString(`<div id="w42ls">${h}</div>`, "text/html");
+  let done = false;
+  d.querySelectorAll(".notice").forEach(n => { if ((n.querySelector(".tt")?.textContent||"").startsWith("No metrics server")){ if (!done && line) n.outerHTML = line; else n.remove(); done = true; } });
+  return d;
+}
+const _podsW42 = SCREENS.pods;
+SCREENS.pods = () => {
+  const h = _podsW42();
+  if (S.metrics==="ok") return h;
+  const d = w42DropNotice(h, gLine("gauge", "No metrics server in this cluster, so pod CPU and memory are unknown, not 0."));
+  return d.getElementById("w42ls").innerHTML;
+};
+const _nodesW42 = SCREENS.nodes;
+SCREENS.nodes = () => {
+  const h = _nodesW42();
+  if (S.metrics==="ok") return h;
+  const st = w42OvState(), prom = st==="prom" || st==="promgap", gap = st==="promgap";
+  const svc = `<a class="cite" data-act="promset" data-k="${S.promsrc}"><span class="mono">${W16_SVC.ns}/${W16_SVC.n}</span></a>`;
+  const line = prom
+    ? gLine("gauge", `CPU and memory from Prometheus, ${svc}, sampled 14:06:15: whole nodes, from node-exporter. No metrics server in this cluster.${gap ? ` <b>ip-10-4-3-08</b> has no node-exporter series, so it is not measured (not 0).` : ""}`)
+    : st==="checking"
+      ? gLine("gauge", `No metrics server in this cluster, and ${w42Why()}. CPU and memory are shown when it answers; until then they are unknown, not 0.`)
+      : gLine("gauge", `No metrics server in this cluster, and ${w42Why()}. CPU and memory are unknown, not 0. ${w42SetLink()}`);
+  const d = w42DropNotice(h, line);
+  if (prom) d.querySelectorAll('tr[data-gsel^="nodes:"]').forEach(tr => {
+    const n = NODES[+tr.dataset.gsel.split(":")[1]], f = W42_PNODES[n?.name], td = tr.querySelectorAll("td");
+    if (!n || !td[5]) return;
+    if (!f || n.status==="NotReady") return;   /* NotReady: left out, stays "unknown" */
+    if (gap && n.name===W42_GAPNODE){ const t = `title="No node-exporter series for this node at 14:06:15"`;
+      td[4].innerHTML = `<span class="muted" ${t}>not measured</span>`; td[5].innerHTML = `<span class="muted" ${t}>not measured</span>`; return; }
+    const tip = `title="From Prometheus (node-exporter), sampled 14:06:15"`;
+    td[4].innerHTML = `<span ${tip}><span class="bar"><i class="${f[0]/f[1]>.85?"hot":""}" style="width:${f[0]/f[1]*100}%"></i></span>${f[0].toFixed(2)} / ${f[1]}</span>`;
+    td[5].innerHTML = `<span ${tip}>${f[2]} / ${f[3]} GiB</span>`;
+  });
+  return d.getElementById("w42ls").innerHTML;
+};
+{ const g = G_BAR.find(x=>x[0]==="ovcap"); if (g) g[1] = "W42 Overview, Nodes metrics"; }
 /* ---------- 2. SRE agent: In progress ---------- */
 const aiWip = () => S.aiwip!=="off";
 const WIP_TIP = "In progress: the SRE agent is being built and is not part of this release";

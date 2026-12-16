@@ -1794,12 +1794,25 @@ scraped" Unknown state.
 - The "No metrics server in this cluster" notice is removed from Overview only. Pods and Nodes still show it (owner
   question below).
 
-### Questions for the owner
+### Pods and Nodes (owner answer, 2026-12-17)
 
-1. Pods and Nodes still show the big notice with metrics-server missing. Remove it there too (one quiet line), and
-   should the Nodes CPU and memory columns also use node-exporter when the source is Reachable?
-2. The Overview "Checking" state starts detection on open. Should a context with no metrics-server and a source that
-   was never confirmed (`detected`) ask "Use it?" inline in Capacity, as the pod tab does, instead of linking to Settings?
+The owner approved the Overview states and answered: drop the big notice on Pods and Nodes too, and fill the Nodes CPU
+and memory columns from node-exporter when the source is Reachable, with the same matching and left-out rules, labelled
+with the source; unmeasured is never 0. A found but unconfirmed source keeps the link to Settings (no inline "Use it?").
+Each screen now has one quiet line (the compact `gLine`) where the notice was. The Mock states select is now
+"W42 Overview, Nodes metrics" and stays on Overview, Nodes or Pods.
+
+| State | What it shows | Deep link | Shot |
+| --- | --- | --- | --- |
+| Nodes, Prometheus reachable | Line: "CPU and memory from Prometheus, monitoring/kube-prom-prometheus, sampled 14:06:15: whole nodes, from node-exporter. No metrics server in this cluster." CPU "used / cores" with the bar, memory "used / MemTotal GiB" (each cell's tooltip names the source); the NotReady node stays "unknown". The three Ready nodes add up to the Capacity rings | `#screen=nodes&metrics=none&promsrc=reachable` | `e01-nodes-prom.png` |
+| Nodes, a Ready node without node-exporter | ip-10-4-3-08 shows "not measured" (tooltip: no node-exporter series at 14:06:15); the line names it, "not 0" | `…&ovgap=1` | `e02-nodes-prom-node-left-out.png` |
+| Nodes, checking | Line: looking for Prometheus; CPU and memory unknown, not 0, until it answers | `…&promsrc=notchecked` | `e03-nodes-checking.png` |
+| Nodes, any other source state | Line with the same reason as Capacity, "CPU and memory are unknown, not 0", link Metrics source settings | `…&promsrc=netunreach` (and the others) | `e04-nodes-cant-read.png` |
+| Pods | Line: "No metrics server in this cluster, so pod CPU and memory are unknown, not 0." Columns stay n/a; node-exporter has no per-pod figures | `#screen=pods&metrics=none` | `e05-pods-no-ms.png` |
+| Nodes, metrics-server | Unchanged | `#screen=nodes` | `e06-nodes-ms.png` |
+
+Web mode, session expired: the item "The SRE agent kept running in the cluster..." is not shown while the agent is
+In progress (`#mode=eks&web=expired`, `e07-web-session-expired.png`). The lock screen never named the agent.
 
 ## Assistant in progress (2026-12-17)
 
@@ -1842,18 +1855,18 @@ tools, Agent access, "Ask in your AI CLI" (it starts the user's own CLI tool in 
 
 **Questions for the owner**
 
-1. Is the SRE agent what "the built-in AI assistant" means, and how much of it? Drawn is **A**: the whole agent (issues
+1. (Owner, 2026-12-17: A, as drawn.) Is the SRE agent what "the built-in AI assistant" means, and how much of it? Drawn is **A**: the whole agent (issues
    list, issue page, Home card, Open issue buttons, settings). **B**, not drawn: keep the Issues list and issue page
    (the detectors run no model) and tag only the AI parts: triage and its verdicts, Explain more, Send to AI, and the
    Triage command settings. If you meant something else (for example "Ask in your AI CLI"), say which and the tag moves
    there. `aiwip=off` shows the agent as designed.
-2. The MCP pane still reads "Started with the SRE agent" (`mcp=auto` is the default since 2026-12-09), the MCP tools
+2. (Owner, 2026-12-17: leave MCP as it is.) The MCP pane still reads "Started with the SRE agent" (`mcp=auto` is the default since 2026-12-09), the MCP tools
    `kubecortex_issues` and `kubecortex_issue` serve the agent's outbox, and Connect your AI tool says sent issues are
    pushed into Claude Code sessions. Left alone as asked. With the agent in progress, should the MCP server default
    to off, and those two tools and that sentence be hidden?
-3. The lock screen and the web-mode session-expiry text mention the SRE agent ("kept running"). Reword them for the
-   release?
-4. Should the tag also sit on the rail item (2), at the cost of a wider rail?
+3. (Owner, 2026-12-17: make them consistent, minimal change; done, see Pods and Nodes above.) The lock screen and the
+   web-mode session-expiry text mention the SRE agent ("kept running").
+4. (Owner, 2026-12-17: no tag on the rail.) Should the tag also sit on the rail item (2)?
 
 ## Limitations of the mock
 
