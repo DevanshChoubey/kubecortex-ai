@@ -205,6 +205,20 @@ pub(crate) fn show(
             } else {
                 let counts = PodCounts::from_feeds(feeds, ctx.view.scope);
                 let usage = Usage::from_feeds(feeds, rows);
+                let context = ctx.context().map(|c| (c.id.clone(), c.name.clone()));
+                let said = words::source_line(
+                    feeds,
+                    context.as_ref().map(|(id, name)| (id, name.as_str())),
+                    &usage,
+                    ctx.view.zone,
+                );
+                if crate::screens::usage_source::under(ui, theme, "nodes-usage-line", said)
+                    && let Some((id, _)) = context
+                {
+                    out.push(Request::Metrics(
+                        crate::screens::metrics::MetricsEvent::Settings(id),
+                    ));
+                }
                 body(ui, ctx, state, rows, (&counts, &usage), feeds.api, out);
             }
         }

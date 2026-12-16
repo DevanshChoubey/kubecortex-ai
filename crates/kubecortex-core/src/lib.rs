@@ -28,6 +28,7 @@ mod gateway;
 mod helm;
 mod helm_history;
 mod helm_hooks;
+mod host_usage;
 mod insights;
 mod json_log;
 mod kind_detail;
@@ -113,6 +114,10 @@ pub use helm::{
 };
 pub use helm_history::UnreadableRevisions;
 pub use helm_hooks::{HookPhase, ReleaseHook, ReleaseHooks};
+pub use host_usage::{
+    HostUsage, NodeExporterReading, NodeExporterUsage, NotMeasured, UnmeasuredNode, UsageQuery,
+    UsageSample, UsageSource,
+};
 pub use insights::{
     Cents, CostAmounts, CostGroup, CostParseError, CostReply, CostRow, CostRowValue,
     CostSourceStatus, CostTotals, CostUsage, CostWindow, ImageRef, NumberError, OpenCostService,

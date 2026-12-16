@@ -23,7 +23,7 @@ use egui::Context;
 use kubecortex_api::{Api, KindSource, OverviewSources, Ticket, TicketPoll, Watch};
 use kubecortex_core::{
     ApiGroupKinds, ContextId, CrdKind, CustomList, KindDetail, KindList, KindRow, NamespaceScope,
-    NodeUsage, ObjectRef, Overview, QueryResult, SecretRow,
+    NodeExporterUsage, NodeUsage, ObjectRef, Overview, QueryResult, SecretRow,
 };
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
@@ -131,6 +131,10 @@ impl<T> Read<T> {
 struct Metrics {
     read: Read<QueryResult<Vec<NodeUsage>>>,
     next: Option<SystemTime>,
+    /// node-exporter through the context's Prometheus, asked only while the metrics server is
+    /// not served (owner decision 2026-12-17), and when it is due again.
+    host: Read<QueryResult<NodeExporterUsage>>,
+    host_next: Option<SystemTime>,
     /// How many reads were started, and how many answered: the Overview is worked out again when
     /// either moves.
     stamp: u64,
@@ -155,6 +159,8 @@ pub(super) struct Wave4 {
     wanted_custom: Option<CrdKind>,
     discovery: Read<QueryResult<Vec<ApiGroupKinds>>>,
     metrics: Metrics,
+    /// Whether `Api::metrics_open` was called on this visit to a screen that shows use.
+    source_opened: bool,
     version: Read<QueryResult<String>>,
     version_asked: bool,
     overview: Option<(OverviewKey, Option<QueryResult<Overview>>)>,
@@ -176,6 +182,7 @@ pub(super) struct Wave4Feeds<'a> {
     pub(super) custom: Option<(&'a CrdKind, Feed<'a, CustomList>)>,
     pub(super) discovery: Option<&'a QueryResult<Vec<ApiGroupKinds>>>,
     pub(super) metrics: Option<&'a QueryResult<Vec<NodeUsage>>>,
+    pub(super) host: Option<&'a QueryResult<NodeExporterUsage>>,
     pub(super) overview: Option<&'a QueryResult<Overview>>,
 }
 
@@ -430,6 +437,7 @@ impl Wave4 {
             }),
             discovery: self.discovery.result.as_ref(),
             metrics: self.metrics.read.result.as_ref(),
+            host: self.metrics.host.result.as_ref(),
             overview: self.overview.as_ref().and_then(|(_, r)| r.as_ref()),
         }
     }
@@ -516,10 +524,12 @@ impl Wave4 {
     }
 
     fn sync_metrics(&mut self, env: &Env<'_>, screen: Screen) {
+        self.open_source(env, screen);
         if !wants_metrics(screen) {
             self.metrics = Metrics::default();
             return;
         }
+        self.sync_host(env);
         let was_reading = self.metrics.read.ticket.is_some();
         self.metrics.read.poll();
         if was_reading && self.metrics.read.ticket.is_none() {
@@ -536,6 +546,54 @@ impl Wave4 {
             let wait = next.duration_since(env.now).unwrap_or_default();
             env.egui
                 .request_repaint_after(wait.max(Duration::from_millis(100)));
+        }
+    }
+
+    /// The screens that show use start the metrics source's detection or check once per visit
+    /// (`Api::metrics_open`: Auto and not checked yet looks for Prometheus; nothing is used
+    /// before the user confirms it), and repaint while it is checking.
+    fn open_source(&mut self, env: &Env<'_>, screen: Screen) {
+        if !matches!(screen, Screen::Overview | Screen::Nodes | Screen::Pods) {
+            self.source_opened = false;
+            return;
+        }
+        if !self.source_opened {
+            env.api.metrics_open(env.context);
+            self.source_opened = true;
+        }
+        if env.api.metrics_source(env.context).checking {
+            env.egui.request_repaint_after(Duration::from_millis(200));
+        }
+    }
+
+    /// node-exporter's figures while the metrics server is not served and the source can be
+    /// asked; forgotten as soon as the metrics server answers (the two are never mixed).
+    fn sync_host(&mut self, env: &Env<'_>) {
+        let no_server = matches!(
+            self.metrics.read.result,
+            Some(QueryResult::Unsupported { .. })
+        );
+        if !no_server {
+            self.metrics.host = Read::default();
+            self.metrics.host_next = None;
+            return;
+        }
+        let was_reading = self.metrics.host.ticket.is_some();
+        self.metrics.host.poll();
+        if was_reading && self.metrics.host.ticket.is_none() {
+            self.metrics.stamp = self.metrics.stamp.saturating_add(1);
+        }
+        let due = self.metrics.host_next.is_none_or(|next| env.now >= next);
+        if self.metrics.host.ticket.is_none()
+            && due
+            && let Some(ticket) = env.api.host_usage(env.context)
+        {
+            self.metrics.host.ticket = Some(ticket);
+            self.metrics.host_next = Some(env.now + METRICS_EVERY);
+            self.metrics.stamp = self.metrics.stamp.saturating_add(1);
+        }
+        if self.metrics.host.ticket.is_some() {
+            env.egui.request_repaint_after(Duration::from_millis(100));
         }
     }
 
@@ -642,6 +700,7 @@ impl Running {
                 .as_ref()
                 .map(|o| (&o.opened.watch, &o.opened.scope)),
             metrics: self.w4.metrics.read.result.as_ref(),
+            host: self.w4.metrics.host.result.as_ref(),
             version: self.w4.version.result.as_ref(),
         };
         let seconds = self

@@ -388,6 +388,7 @@ pub use permissions::{AccessView, ReviewView};
 pub use upgrade::UpgradeReads;
 mod forwards;
 mod helm;
+mod host_usage;
 mod net;
 mod production;
 mod scaling;
@@ -428,8 +429,10 @@ mod ops;
 mod overview;
 mod overview_capacity;
 mod overview_counts;
+pub use host_usage::{NODE_EXPORTER_NOT_SCRAPED, source_name};
 pub use nav_counts::{PodsNotReady, event_warnings, nodes_not_ready, pods_not_ready};
 pub use overview::{KindSource, OverviewSources};
+pub use overview_capacity::NOT_MEASURED;
 mod reads;
 mod reveal;
 mod several;
@@ -461,6 +464,8 @@ mod tests_esync;
 mod tests_forwards;
 #[cfg(test)]
 mod tests_helm;
+#[cfg(test)]
+mod tests_host_usage;
 #[cfg(test)]
 mod tests_insights;
 #[cfg(test)]

@@ -52,6 +52,9 @@ pub struct OverviewSources<'a> {
     pub secrets: Option<(&'a Watch<SecretRow>, &'a NamespaceScope)>,
     /// The latest answer of `Api::node_metrics`, `None` until the first one arrives.
     pub metrics: Option<&'a QueryResult<Vec<NodeUsage>>>,
+    /// The latest answer of `Api::host_usage` (node-exporter through the context's Prometheus),
+    /// used only when `metrics` says the cluster serves no metrics API; `None` when not asked.
+    pub host: Option<&'a QueryResult<kubecortex_core::NodeExporterUsage>>,
     /// The latest answer of `Api::server_version`, `None` until it arrives.
     pub version: Option<&'a QueryResult<String>>,
 }
@@ -139,6 +142,7 @@ impl Api {
             secrets_narrowed,
             problems_narrowed,
             metrics: sources.metrics,
+            host: sources.host,
             version: sources.version,
         };
         assemble_overview(context, self.clock.now(), &inputs)
@@ -170,6 +174,7 @@ pub(super) struct Inputs<'a> {
     /// What the problems leave out because only some namespaces were listed, in words.
     pub(super) problems_narrowed: Vec<String>,
     pub(super) metrics: Option<&'a QueryResult<Vec<NodeUsage>>>,
+    pub(super) host: Option<&'a QueryResult<kubecortex_core::NodeExporterUsage>>,
     pub(super) version: Option<&'a QueryResult<String>>,
 }
 
@@ -208,7 +213,7 @@ pub(super) fn assemble_overview(
             Some(QueryResult::Unsupported { .. } | QueryResult::Error(_)) | None => None,
         },
         attention: problems.attention,
-        capacity: capacity(&inputs.nodes, inputs.metrics),
+        capacity: capacity(&inputs.nodes, inputs.metrics, inputs.host),
         by_kind,
         warnings: latest_warnings(&inputs.events),
     };

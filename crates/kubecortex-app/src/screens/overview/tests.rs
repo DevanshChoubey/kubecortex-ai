@@ -73,11 +73,17 @@ fn needs_attention_and_recent_warnings_list_five_with_links() {
 
 #[test]
 fn prod_payments_says_no_metrics_and_forbidden_in_words_never_zero() {
-    // derived: the fixture forbids nodes and services and has no metrics server.
+    // derived: the fixture forbids nodes and services and has no metrics server. Since
+    // 2026-12-17 there is no banner: Capacity says CPU and Memory are unknown, and one quiet line
+    // says why (owner answer 5; rewritten from the banner's title and "No usage figures").
     let mut h = open(FixtureBackend::demo(), egui::Key::Num3);
     go(&mut h, "Overview");
-    see(&mut h, "No metrics server in this cluster");
-    see(&mut h, "No usage figures");
+    see(&mut h, "No metrics server in this cluster, and");
+    see(&mut h, "Unknown");
+    assert!(
+        !shown(&h, "The metrics API (metrics.k8s.io) is not served"),
+        "the old banner is gone"
+    );
     see(&mut h, "forbidden");
     see(&mut h, "v1.33.7");
     assert!(

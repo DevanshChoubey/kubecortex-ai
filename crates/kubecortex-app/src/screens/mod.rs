@@ -56,6 +56,7 @@ mod timeline;
 mod toolbox;
 mod topology;
 mod upgrade;
+mod usage_source;
 pub(crate) use terminals::TerminalRequest;
 pub use topology::{State as TopologyState, preview as preview_topology};
 pub(crate) mod yaml;
@@ -167,6 +168,10 @@ pub(crate) struct Feeds<'a> {
     /// The latest node metrics, polled every 15 seconds while Overview or Nodes is shown;
     /// `None` until the first answer and when neither is shown.
     pub metrics: Option<&'a QueryResult<Vec<NodeUsage>>>,
+    /// node-exporter through the context's Prometheus (`Api::host_usage`), asked only while
+    /// `metrics` says the cluster serves no metrics API and the source can be asked; `None`
+    /// otherwise and until it answers.
+    pub host: Option<&'a QueryResult<kubecortex_core::NodeExporterUsage>>,
     /// What `Api::overview` made of the watches, `None` until something has answered and when
     /// Overview is not shown.
     pub overview: Option<&'a QueryResult<Overview>>,
@@ -294,6 +299,15 @@ impl Screens {
     /// What the metrics server said about the pods on show; `None` until it answered.
     pub(crate) fn set_pods_usage(&mut self, usage: Option<std::sync::Arc<PodsUsage>>) {
         self.pods.usage = usage;
+    }
+
+    /// The open context (id, name) and its metrics source, for the Pods line that says where CPU
+    /// and memory come from when the cluster serves no metrics API.
+    pub(crate) fn set_pods_source(
+        &mut self,
+        source: Option<(ContextId, String, kubecortex_core::MetricsSourceView)>,
+    ) {
+        self.pods.source = source;
     }
 
     /// The Pods list's column widths: takes those of the settings and returns the ones to save.
@@ -444,6 +458,9 @@ impl Screens {
     /// What the screens asked of the app since the last call.
     pub(crate) fn take_requests(&mut self) -> Vec<Request> {
         let mut requests = std::mem::take(&mut self.requests);
+        if let Some(context) = self.pods.settings.take() {
+            requests.push(Request::Metrics(metrics::MetricsEvent::Settings(context)));
+        }
         requests.extend(
             [self.events.open.take(), self.problems.open.take()]
                 .into_iter()

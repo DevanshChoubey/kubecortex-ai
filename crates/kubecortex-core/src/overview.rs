@@ -3,7 +3,7 @@
 
 use crate::{
     Cell, EventRow, NodeReady, Problem, QuantityError, QueryResult, ResourceKind, Tone,
-    parse_bytes, parse_cpu_millis,
+    UnmeasuredNode, UsageSource, parse_bytes, parse_cpu_millis,
 };
 use serde::{Deserialize, Serialize};
 use std::time::SystemTime;
@@ -119,19 +119,24 @@ pub struct ExcludedNode {
     pub ready: NodeReady,
 }
 
-/// Cluster capacity and use over the nodes that count. Only `Ready` nodes with a usage sample
-/// and reported allocatable are summed. `NotReady` and `Unknown` nodes are left out and named
+/// Cluster capacity and use over the nodes that count. With metrics-server, only `Ready` nodes
+/// with a usage sample and reported allocatable are summed. With the Prometheus fallback
+/// ([`UsageSource::Prometheus`]), only `Ready` nodes node-exporter measured are summed, and the
+/// totals are node-exporter's own (cores, `MemTotal`), never the Nodes' allocatable: one figure
+/// never mixes two sources. Ready nodes it did not measure are named in `not_measured`. `NotReady` and `Unknown` nodes are left out and named
 /// in `excluded` (the mock says so: "the `NotReady` node's capacity is left out and named").
 /// Any other node that cannot be summed exactly is named in the result's `Partial` scope.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Capacity {
     /// CPU in use over the counted nodes, in millicores.
     pub cpu_used_millis: u64,
-    /// CPU allocatable over the counted nodes, in millicores.
+    /// CPU allocatable over the counted nodes, in millicores (with the Prometheus fallback,
+    /// node-exporter's cores).
     pub cpu_allocatable_millis: u64,
     /// Memory in use over the counted nodes, in bytes.
     pub memory_used_bytes: u64,
-    /// Memory allocatable over the counted nodes, in bytes.
+    /// Memory allocatable over the counted nodes, in bytes (with the Prometheus fallback,
+    /// node-exporter's `MemTotal`).
     pub memory_allocatable_bytes: u64,
     /// CPU use as a whole percent of allocatable: `used * 100 / allocatable` rounded half up
     /// (the mock's `Math.round`), in integer arithmetic. `None` when allocatable is 0.
@@ -147,6 +152,11 @@ pub struct Capacity {
     pub nodes_counted: u32,
     /// The nodes left out because they are not ready, sorted by name.
     pub excluded: Vec<ExcludedNode>,
+    /// Ready nodes left out because the Prometheus fallback has no figure for them, sorted by
+    /// name; never counted as 0. Empty with metrics-server.
+    pub not_measured: Vec<UnmeasuredNode>,
+    /// Where the figures come from.
+    pub source: UsageSource,
     /// When the oldest of the counted usage samples was taken (rule A2).
     pub sampled_at: SystemTime,
 }

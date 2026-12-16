@@ -66,12 +66,12 @@ pub use api::{
     AiCliRequest, Api, ApiError, CertificateReads, CompareAnswer, CompareError, CostSourceView,
     CoverageGap, DeliveryPlan, DeliveryPrepareError, ExternalSaveError, Fetched, KindSource,
     LiveTarget, MAX_IN_FLIGHT, MappedWatch, McpPlan, McpPlanKind, McpReview, McpRevoked,
-    McpToolInfo, NO_POD_FS, NO_VOLUME_STATS, NODE_CHARTS, ObjectBody, ObjectHistory,
-    OverviewSources, POD_CHARTS, POD_IO_CHARTS, PVC_CHARTS, PodHistory, PodsNotReady, ProblemReads,
-    ProblemSources, ProposalReview, ReviewView, SreAgentStatus, SreCoverage, SreMuteError, SreRun,
-    TAB_QUERIES, TRAFFIC_TILES, Ticket, TicketPoll, UPDATE_INTERVAL_SECS, UpgradeReads,
-    WORKLOAD_CHARTS, Watch, event_warnings, needs_attention, no_pod_owner_reason, nodes_not_ready,
-    pods_not_ready, update_due,
+    McpToolInfo, NO_POD_FS, NO_VOLUME_STATS, NODE_CHARTS, NODE_EXPORTER_NOT_SCRAPED, NOT_MEASURED,
+    ObjectBody, ObjectHistory, OverviewSources, POD_CHARTS, POD_IO_CHARTS, PVC_CHARTS, PodHistory,
+    PodsNotReady, ProblemReads, ProblemSources, ProposalReview, ReviewView, SreAgentStatus,
+    SreCoverage, SreMuteError, SreRun, TAB_QUERIES, TRAFFIC_TILES, Ticket, TicketPoll,
+    UPDATE_INTERVAL_SECS, UpgradeReads, WORKLOAD_CHARTS, Watch, event_warnings, needs_attention,
+    no_pod_owner_reason, nodes_not_ready, pods_not_ready, source_name, update_due,
 };
 pub use apply::{ApplyPlan, ReplaceOutcome, ReplacePreview};
 pub use backend::{BackendError, BoxFuture, ClusterBackend, ForwardPod, Repaint, WatchSink};

@@ -49,6 +49,7 @@ mod metrics_demo_objects;
 mod metrics_demo_traffic;
 mod metrics_range;
 mod metrics_scenarios;
+mod metrics_usage;
 #[cfg(test)]
 mod test_hooks;
 #[cfg(test)]
@@ -705,6 +706,19 @@ impl ClusterBackend for FixtureBackend {
     ) -> BoxFuture<QueryResult<crate::metrics::ProbeVerdict>> {
         let result = match self.scenario(context) {
             Some(scenario) => metrics::probe(scenario, context, &endpoint, &queries),
+            None => QueryResult::Error(unknown_context_error(target(context, None, "Prometheus"))),
+        };
+        Box::pin(async move { result })
+    }
+
+    fn prometheus_instant(
+        &self,
+        context: &ContextId,
+        endpoint: kubecortex_core::PrometheusEndpoint,
+        query: kubecortex_core::UsageQuery,
+    ) -> BoxFuture<QueryResult<Vec<kubecortex_core::UsageSample>>> {
+        let result = match self.scenario(context) {
+            Some(scenario) => metrics::instant(scenario, context, &endpoint, query),
             None => QueryResult::Error(unknown_context_error(target(context, None, "Prometheus"))),
         };
         Box::pin(async move { result })

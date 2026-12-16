@@ -216,6 +216,7 @@ impl PromScenario {
             pod_owner: pod_owner(),
             workloads: workloads(),
             claims: claims(),
+            instant: super::metrics_usage::demo_instant(),
         }
     }
 

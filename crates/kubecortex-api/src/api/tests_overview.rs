@@ -95,6 +95,7 @@ impl Open {
             })
             .collect();
         let sources = OverviewSources {
+            host: None,
             pods: Some((&self.pods, &self.scope)),
             deployments: Some((&self.deployments, &self.scope)),
             nodes: Some(&self.nodes),
@@ -293,7 +294,8 @@ fn capacity_leaves_out_the_not_ready_node_and_names_it() {
     ]);
     let nodes = node_snapshot(nodes);
     let metrics = QueryResult::Value(usage);
-    let Some(QueryResult::Value(result)) = capacity(&Input::Result(&nodes), Some(&metrics)) else {
+    let Some(QueryResult::Value(result)) = capacity(&Input::Result(&nodes), Some(&metrics), None)
+    else {
         panic!("expected a capacity value");
     };
     let Capacity {
@@ -326,7 +328,8 @@ fn capacity_also_leaves_out_a_node_whose_state_is_unknown() {
     // either, and is named with its real state.
     let nodes = node_snapshot(staging_nodes());
     let metrics = QueryResult::Value(usage_at(&[("ip-10-4-1-21.example.internal", 1, 1)]));
-    let Some(QueryResult::Value(result)) = capacity(&Input::Result(&nodes), Some(&metrics)) else {
+    let Some(QueryResult::Value(result)) = capacity(&Input::Result(&nodes), Some(&metrics), None)
+    else {
         panic!("expected a capacity value");
     };
     assert!(
@@ -347,7 +350,8 @@ fn a_ready_node_with_no_sample_makes_capacity_partial_naming_it() {
         ("ip-10-4-1-21.example.internal", 100, GIB),
         ("ip-10-4-2-57.example.internal", 100, GIB),
     ]));
-    let Some(QueryResult::Value(result)) = capacity(&Input::Result(&nodes), Some(&metrics)) else {
+    let Some(QueryResult::Value(result)) = capacity(&Input::Result(&nodes), Some(&metrics), None)
+    else {
         panic!("expected a capacity value");
     };
     let ResultScope::Partial { missing } = &result.scope else {
@@ -374,7 +378,7 @@ fn no_metrics_server_is_unsupported_capacity_and_unknown_cells() {
     assert_eq!(reason, "no metrics server");
     let nodes = node_snapshot(staging_nodes());
     let Some(QueryResult::Unsupported { reason }) =
-        capacity(&Input::Result(&nodes), Some(&metrics))
+        capacity(&Input::Result(&nodes), Some(&metrics), None)
     else {
         panic!("expected unsupported capacity");
     };
@@ -511,7 +515,8 @@ fn capacity_carries_the_percent_rounded_half_up_and_a_tone() {
     ]);
     let nodes = node_snapshot(nodes);
     let metrics = QueryResult::Value(usage);
-    let Some(QueryResult::Value(result)) = capacity(&Input::Result(&nodes), Some(&metrics)) else {
+    let Some(QueryResult::Value(result)) = capacity(&Input::Result(&nodes), Some(&metrics), None)
+    else {
         panic!("expected a capacity value");
     };
     let c = result.value;
@@ -524,7 +529,8 @@ fn capacity_carries_the_percent_rounded_half_up_and_a_tone() {
 fn one_node_capacity(cpu: u64, memory: u64) -> Capacity {
     let nodes = node_snapshot(staging_nodes());
     let metrics = QueryResult::Value(usage_at(&[("ip-10-4-1-21.example.internal", cpu, memory)]));
-    let Some(QueryResult::Value(result)) = capacity(&Input::Result(&nodes), Some(&metrics)) else {
+    let Some(QueryResult::Value(result)) = capacity(&Input::Result(&nodes), Some(&metrics), None)
+    else {
         panic!("expected a capacity value");
     };
     result.value
@@ -574,7 +580,8 @@ fn capacity_with_no_allocatable_has_no_percent_and_an_idle_tone() {
     }
     let nodes = node_snapshot(nodes);
     let metrics = QueryResult::Value(usage_at(&[("ip-10-4-1-21.example.internal", 5, 5)]));
-    let Some(QueryResult::Value(result)) = capacity(&Input::Result(&nodes), Some(&metrics)) else {
+    let Some(QueryResult::Value(result)) = capacity(&Input::Result(&nodes), Some(&metrics), None)
+    else {
         panic!("expected a capacity value");
     };
     let c = result.value;
