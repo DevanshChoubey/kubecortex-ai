@@ -23,8 +23,8 @@ The name is a working name and may change (see [NOTICE](NOTICE)). It was called 
 
 ## Status
 
-**Pre-1.0. Not ready for everyday use.** The first tagged release is 0.1.0 (`v0.1.0`). No binaries are
-published, so build from source.
+**Pre-1.0. Not ready for everyday use.** Tagged releases, with installers, are on the
+[releases page](https://github.com/DevanshChoubey/lensAI/releases); see [Install and build](#install-and-build).
 
 "Checked on kind" means the `kubecortex-api` calls behind a screen were run against a throwaway local
 kind cluster (Kubernetes 1.30) by the suite in `e2e/`. Nothing has been verified on a managed
@@ -37,18 +37,18 @@ cluster (EKS, GKE, AKS) yet.
 | Other workload and config kinds, Secrets with a confirmed reveal, custom resources, Overview | Built. Tested on fixtures, Secrets checked on kind |
 | Edit YAML (a replace bound to the resource version), terminals, node shell, port forwards | Built. Checked on kind |
 | Helm releases (history, diff, rollback, uninstall), topology | Built. Helm checked on kind with Helm 4 |
-| Assistant panel and settings | Built. The model is called only when you press a button; API keys live in the OS keychain |
+| Built-in assistant | Removed in 0.2.0. Use the MCP server or the AI CLI handoff with your own AI tool |
 | Screen lock | Ships disabled, with a "no system sign-in" state |
-| SRE twin (detectors, findings, investigations) | Interfaces, store and fixtures only. No detectors for real clusters yet (`Unsupported`), no screens |
-| Argo CD, Flux, Argo Rollouts, HPA, VPA, KEDA, Karpenter, External Secrets, Gateway API, admission | Engine only, no screens yet. Live tests written, not yet run |
+| SRE agent | In progress. Shown with an "In progress" tag and turned off; not part of 0.2.0 |
+| Argo CD, Flux, Argo Rollouts, HPA, VPA, KEDA, Karpenter, External Secrets | Built: Delivery and Scaling screens and Secret sync. Tested on fixtures. Live tests written, not yet run |
+| Gateway API, admission | Engine only, no screens yet |
 | MCP server and AI CLI handoff | Built: Settings > AI tools (MCP server, CLI tools), the connected-client indicator, MCP proposals in the normal confirmation, and "Ask in your AI CLI" from pods, deployments, Problems and Go to. Tested on fixtures with fake tools; not offered on production. The MCP server is Unix-socket only |
 | Web and in-cluster mode | Not built (planned) |
 | Linux | The only platform the app has been run on by hand. Built and tested in CI on x86_64 and aarch64 |
 | Windows, macOS | Built and tested in CI (`windows-latest`, `macos-latest`). Not yet run by hand. The MCP socket is Unix-only |
 
 Where the app cannot know something it says so instead of guessing. Some things that are
-`Unsupported` today: TLS certificate expiry on real clusters (the backend cannot read it without
-reading secret values), editing a `Secret` in Edit YAML, and forwarding a Service port that does
+`Unsupported` today: editing a `Secret` in Edit YAML, and forwarding a Service port that does
 not exist.
 
 The plan is in [docs/plans/roadmap.md](docs/plans/roadmap.md); the findings from the first kind
@@ -73,8 +73,9 @@ All data in the mock and in the fixtures is fictional.
   name and effect, and use a server-side dry run where the API offers one.
 - **Access from the desktop.** A pod shell, a node shell, port forwards and a local terminal tab.
 - **Helm.** Release history, diff, rollback and uninstall, read from Helm's own storage.
-- **Assistant.** An optional panel that reads cluster state and proposes changes. It never applies
-  one. See [the safety model](#safety-model).
+- **AI tools.** An MCP server for AI clients on this machine: they read and propose, and a proposal
+  is applied only after your confirmation. "Ask in your AI CLI" starts your own command-line AI tool
+  in a terminal tab with a kubeconfig for one context. See [the safety model](#safety-model).
 - **Demo mode.** `--demo` runs on fictional clusters, with no kubeconfig needed.
 
 ## Install and build
@@ -190,19 +191,18 @@ wgpu or winit; CI checks this on every pull request.
   shown, the change is reported and not retried silently.
 
 **Production contexts change only through a pull request.** A context flagged as production is
-changed only through a pull request (rule A11). KubeCortex AI never applies a change there, from the UI,
-the assistant or MCP. A write ends in a pull request draft against the object's Git source (the
+changed only through a pull request (rule A11). KubeCortex AI never applies a change there, from the UI
+or MCP. A write ends in a pull request draft against the object's Git source (the
 Argo CD or Flux source that owns it, or a repository the user linked to the context), or in
 `Unsupported` when no source is known. There is no override in the app. On a production context
 the typed context name is also required for destructive actions, and turning the flag off requires
 typing the name and is recorded in the audit log.
 
-**The AI only proposes.** The assistant and the MCP server read and propose. A proposal goes
-through the same confirmation a human uses; nothing is applied on its own. The model is called only
-when you press a button. API keys are kept in the OS keychain.
+**The AI only proposes.** AI tools connected over MCP read and propose. A proposal goes
+through the same confirmation a human uses; nothing is applied on its own.
 
 **Secrets stay hidden.** Tokens, client keys, exec-credential output and `Secret` values never reach
-logs, crash reports or the assistant. A `Secret` value is shown only after an explicit, confirmed
+logs or crash reports. A `Secret` value is shown only after an explicit, confirmed
 reveal, for 60 seconds.
 
 **Only the clusters you open.** The network is used for the API servers of contexts you opened,

@@ -6,54 +6,198 @@ wave plans in `docs/plans/`.
 
 ## [Unreleased]
 
+## 0.2.0 — 2026-12-17
+
+lensAI is now **KubeCortex AI**. This release adds the Delivery screens for Argo CD and Flux, an MCP
+server and a handoff to your own AI command-line tool, cluster checks, Permissions, Vulnerabilities, Cost,
+a Timeline and Compare. The built-in assistant is removed.
+
+### Highlights
+
+- **New name.** lensAI is now KubeCortex AI. Your settings, protected contexts and pasted kubeconfigs are
+  copied across on the first launch. One MCP client config change may be needed; see "Upgrading from lensAI".
+- **AI tools.** An MCP server for AI clients on this machine, and "Ask in your AI CLI", which opens your own
+  command-line AI tool in a terminal tab with a kubeconfig for one context. A change an MCP client proposes
+  goes through the same confirmation as your own click.
+- **Delivery.** A Delivery home, one GitOps applications list for Argo CD and Flux, and an application page
+  with a tree, changes, activity and actions.
+- **Cluster checks.** Upgrade check, Best practice, Problems grouped by cause, and Certificates.
+- **Insights and access.** Vulnerabilities from the Trivy Operator, Cost from OpenCost, and Permissions.
+- **Timeline and Compare.** Object changes the app sees are kept for 7 days. Two objects of one kind can be
+  compared side by side.
+- **Usage without metrics-server.** CPU and memory come from Prometheus when metrics-server is not installed.
+- **The built-in assistant is removed.** Use the MCP server or the AI CLI handoff with the AI tool you already
+  use.
+- **The SRE agent is in progress.** It is shown in the sidebar and Settings with an "In progress" tag, but it
+  is turned off and is not part of this release.
+
+### Upgrading from lensAI
+
 - **lensAI is now KubeCortex AI.** The app, window titles, About, Settings, installers and docs say
   KubeCortex AI. The technical name is `kubecortex`: the program is `kubecortex`, the MCP bridge is
   `kubecortex-mcp-bridge`, the crates are `kubecortex-*`, the app id and desktop file are `kubecortex`, the
   MCP socket is `<runtime dir>/kubecortex/mcp.sock`, and environment variables are `KUBECORTEX_*`.
 - **Nothing is lost on the first launch after the update.** When `<config>/kubecortex`,
   `<config>/app.kubecortex.desktop`, `<cache>/kubecortex` or `~/.kubecortex` does not exist and the
-  lensAI one (`lensai`, `app.lensai.desktop`, `~/.lensai`) does, everything in it is copied across: `settings.toml` with its
-  protected contexts and AI CLI tools, `settings.json`, pasted kubeconfigs, assistant skills, the Argo CD
-  cache, the kubectl, helm and krew the toolbox installed, and anything else there. The old
+  lensAI one (`lensai`, `app.lensai.desktop`, `~/.lensai`) does, everything in it is copied across:
+  `settings.toml` with its protected contexts and AI CLI tools, `settings.json`, pasted kubeconfigs, the
+  Argo CD cache, the kubectl, helm and krew the toolbox installed, and anything else there. The old
   directory is left in place. A copy that fails reads the old settings in place, so no production flag
-  is dropped. The assistant's API key is read from the old `lensai` keychain item and copied to the new
-  one. `LENSAI_*` environment variables are still read when the `KUBECORTEX_*` one is unset, terminal
+  is dropped. `LENSAI_*` environment variables are still read when the `KUBECORTEX_*` one is unset, terminal
   tabs export both `KUBECORTEX_CONTEXT` and `LENSAI_CONTEXT`, contexts added through the OIDC form
   under lensAI keep their managed sign-in, and node-shell pods left by lensAI are still found.
 - **MCP client configs need one change.** A config that starts `lensai-mcp-bridge` with
   `--socket <runtime dir>/lensai/mcp.sock` stops working. Copy the client config again from Settings >
   AI tools > MCP server, or change `lensai-mcp-bridge` to `kubecortex-mcp-bridge` and `/lensai/mcp.sock`
   to `/kubecortex/mcp.sock`.
+- **The field manager is now `kubecortex`** for every write the app makes. When a server-side apply
+  conflicts only with fields the old `lensai` manager set, the dry run says so and the apply takes them
+  over. A conflict with any other manager is reported and never forced.
 - **Kept under the old name on purpose:** the extension manifest field `lensaiApiVersion`, the
-  `.lensai-extension` package format, the `org.lensai.*` extension IDs and the signed catalog, the
-  `lensai.*` keys in `settings.json`, and the field manager `lensai` on objects the app applies, so
-  existing extensions, signatures, settings and server-side-apply ownership keep working.
+  `.lensai-extension` package format, the `org.lensai.*` extension IDs and the signed catalog, and the
+  `lensai.*` keys in `settings.json`, so existing extensions, signatures and settings keep working.
 
-- **MCP server settings:** Settings > AI tools > MCP server starts and stops the server (off until you start it,
-  on a local socket only), lists the clients with each token shown once and then masked, rotates a token, picks
-  which contexts clients see, lists the tools offered and the activity log, and copies a client config.
-- **Add an MCP client and revoke its token:** **Add a client** under Access tokens asks for a name (letters,
-  digits, dots, dashes and underscores, up to 40; a name already in use is refused) and shows the new token once,
-  with the client config filled in, so any MCP client on this machine can get its own token. **Revoke** asks first,
-  then the token stops working at once and is deleted; a connected client is disconnected and told "token
-  revoked", and its waiting proposal is cancelled and its confirmation closed, so nothing runs. Both are recorded
-  in MCP Activity, never with the token.
-- **"An AI client is connected":** while a client is connected the status bar says so with the number of waiting
-  proposals, and a strip across the top names the client with **Stop server**. Stopping closes an open proposal's
-  confirmation and says what was cancelled.
-- **MCP proposals in the normal confirmation:** a client's delete, scale, restart, cordon, uncordon or drain
-  proposal opens the same confirmation as your own click, marked "Proposed by <client> through MCP", with
-  lensAI's own dry run and the client's words. **Later** keeps it waiting and **Decline** tells the client.
-- **Ask in your AI CLI:** from a pod, a deployment, a Problems row or Go to, start your own command-line AI tool
-  in a terminal tab with a kubeconfig holding only that context (mode 0600, deleted when the tab closes), an
-  editable starter prompt and, if you want, a token for the MCP server for that tab. **Run again** reuses the
-  same kubeconfig. A tool that is not on PATH gets a tab that says so; nothing is written. Not offered on a
-  production context.
-- **CLI tools settings:** Settings > AI tools > CLI tools keeps your tool commands in `settings.toml` and
-  **Detect installed** checks PATH only. lensAI never downloads, installs or runs a tool to check it.
+### Kubernetes views
+
+- **Timeline:** events and the object changes the app has seen, newest first, in one list. Filter by
+  namespace, kind, warnings only, and the last 15 minutes, hour or 6 hours. Namespaces you may not read are
+  named. Changes are kept per context in the app's data folder for 7 days or 50 MiB, oldest dropped first.
+  For a Secret only key names and sizes are kept, never values. Settings > This context > Saved history shows
+  the retention and size, and **Clear history** asks first.
+- **History in the side pane:** ReplicaSet revisions with their images, ControllerRevisions, the object's
+  events, the times fields were last changed, and the saved changes above.
+- **Compare:** two objects of the same kind side by side, from a list's multi-select or **Compare with** in
+  the pane. Managed and noisy fields are hidden behind a toggle. Show all lines or only the differences, and
+  swap the sides. Secrets are compared by key name and size only.
+- **References:** pods, Deployments, StatefulSets, DaemonSets and Ingresses list the ConfigMaps, Secrets,
+  ServiceAccounts and Services they name, each marked Found, Missing or Unknown. Secrets are checked by name
+  only.
+- **Path tab** on Services and Ingresses: each hop from the rule or route to the ready endpoints, with a
+  NetworkPolicy prediction. The first broken hop is named and the hops after it say "Not checked". Live DNS,
+  TCP, TLS and HTTP checks run only when you press the button, from this computer or through the API server
+  proxy. No pod is created.
+- **Permissions:** for a ServiceAccount, user or group, the RoleBindings and ClusterRoleBindings that apply,
+  the effective rules with the binding that grants each, and flags for broad access (wildcards, cluster-wide
+  Secret reads, `pods/exec`, escalate and bind, impersonate, `nodes/proxy`). **My permissions** shows what
+  your own account may do in a namespace, and says when the server reports the list as incomplete.
+- **Certificates:** an "All Secrets / Certificates" toggle on the Secrets screen and a Certificate section on
+  TLS Secret panes. Only `tls.crt` is read, never `tls.key`. Sorted by expiry; expired certificates and those
+  expiring within 30 days are marked.
+- **CronJobs:** **Trigger now** creates a Job from the CronJob's template, after a server dry run.
+  **Suspend** and **Resume** set `spec.suspend`.
+- **Set image:** change one container's image on a workload. The confirmation describes the rollout it
+  starts.
+- **Evict a pod** through the eviction API, after a dry run. A PodDisruptionBudget refusal is shown as such.
+- Trigger now, Suspend, Resume, Set image and Evict go through the normal confirmation and are not applied on
+  a production context.
+- **Helm Hooks tab:** each hook's phase, weight, delete policy and last run, with the failing hook named.
 - **Logs: "Stream ended" never shows before the stream's last lines.** A line and the end arriving together
   could make one frame say the stream had ended without that line, which came a frame later. The view now
   takes the lines and the stream's state in one read.
+
+### Delivery (Argo CD and Flux)
+
+- **Delivery home:** one card per tool with a health bar and counts that open the list filtered, a short
+  Needs attention list, recent activity across tools including Rollout pauses, and the Flux sources. A tool
+  that is not installed says "Not installed" instead of showing zeros.
+- **GitOps applications** (was "Argo CD applications"): Argo CD Applications and ApplicationSets and Flux
+  Kustomizations and HelmReleases in one list. Summary tiles and counted facets filter it, and it sorts by
+  urgency, name, project or activity. A card view and Applications, Sources and Projects modes. A "Sync
+  failed" badge shows even when the sync status says Synced. A cluster with only Flux works too.
+- **Sync or Reconcile on each row**, through the normal confirmation. It is off, with the reason, while the
+  object is being deleted or is suspended.
+- **Application page:** a header with the actions, the issues with what happened and what to do, a tree of the
+  declared resources and the ReplicaSets, Jobs and Pods they own, the newest events per resource, and the
+  activity with the running operation pinned. Flux pages show the revision chain.
+- **Argo CD actions:** Sync with options (Prune, Dry run, Apply only, Force, Replace, Server-side apply),
+  selective sync, Refresh and Hard refresh, Terminate while an operation runs, Suspend or enable auto-sync, and
+  Rollback (refused while auto-sync is on). Each goes through the confirmation. A deletion in progress turns
+  off Sync, Rollback and auto-sync, with the reason.
+- **Health says where it comes from:** the controller's verdict, "not recorded" when Argo CD recorded none,
+  and "Found by KubeCortex AI" for the app's own findings.
+- **Fixed: a rollout waiting at a pause step counts as paused** on the Rollouts card.
+
+### Metrics
+
+- **Usage without metrics-server:** when `metrics.k8s.io` is not served but Prometheus is reachable, Overview
+  Capacity and the Nodes CPU and memory columns come from node-exporter, and the Pods CPU and memory columns
+  from cAdvisor. A short line names the Prometheus Service and the sample time. Nodes and pods with no series
+  say "not measured", never 0. metrics-server is still used first, and the two are never mixed. The big "No
+  metrics server" banner is gone.
+- **Prometheus External URL:** the metrics source can be an address outside the cluster, with no auth,
+  bearer, basic or AWS SigV4 (service `aps`, from a named profile or an access key). Secrets go to
+  the OS keychain only; `settings.toml` keeps the address and the non-secret fields. **Test** checks typed,
+  unsaved values and saves nothing.
+- **Traffic** on a workload's Metrics tab: requests per second, 5xx share, p50, p95 and CPU throttling, with a
+  per-pod table that names the pod that stands out. Without service mesh metrics the request tiles say why.
+- **Charts on narrow cards:** the header figure moves under the title instead of over the unit, time labels no
+  longer overlap, and legends wrap inside the card.
+
+### Insights
+
+- **Problems by cause:** Problems can group rows that share a cause (a node, a missing reference, a failing
+  dependency or an owner), or show one row each. When some checks could not run, one line says how many.
+- **Upgrade check:** removed APIs still in use for a target Kubernetes version, kubelet version skew,
+  disruption budgets that allow no disruption, and unavailable aggregated APIs. Removals are listed up to
+  v1.32, the last release the Kubernetes migration guide covers; for later targets the screen says so.
+- **Best practice:** ten checks, each with its source. You can skip a check for one object. The
+  results also show on Deployment, StatefulSet and DaemonSet panes.
+- **Vulnerabilities:** VulnerabilityReports from the Trivy Operator, joined to the running containers, with
+  Critical and High counts and the report's age. The pane lists each CVE with the package and the installed
+  and fixed versions. Says so when the operator is not installed, a report is stale, or an image has no
+  report.
+- **Cost:** per-namespace and per-workload cost over 24 hours, 7 days or 30 days from OpenCost, through the
+  API server proxy, with requested and used CPU and memory. Set the Cost source in Settings > This context.
+
+### AI tools (MCP server, AI CLI handoff)
+
+- **MCP server:** Settings > AI tools > MCP server starts and stops the server (off until you start it, on a
+  local socket only), lists the clients with each token shown once and then masked, rotates a token, picks
+  which contexts clients see, lists the tools offered and the activity log, and copies a client config.
+  Exposing a production context asks first. The MCP server runs on Linux and macOS; on Windows it is not
+  available and the pane says why.
+- **Add an MCP client and revoke its token:** **Add a client** under Access tokens asks for a name (letters,
+  digits, dots, dashes and underscores, up to 40; a name already in use is refused) and shows the new token
+  once, with the client config filled in. **Revoke** asks first, then the token stops working at once and is
+  deleted; a connected client is disconnected and told "token revoked", and its waiting proposal is cancelled
+  and its confirmation closed, so nothing runs. Both are recorded in MCP Activity, never with the token.
+- **"An AI client is connected":** while a client is connected the status bar says so with the number of
+  waiting proposals, and a strip across the top names the client with **Stop server**. Stopping closes an open
+  proposal's confirmation and says what was cancelled.
+- **MCP proposals in the normal confirmation:** a client's delete, scale, restart, cordon, uncordon or drain
+  proposal opens the same confirmation as your own click, marked "Proposed by `<client>` through MCP", with
+  KubeCortex AI's own dry run and the client's words. **Later** keeps it waiting and **Decline** tells the
+  client. Argo CD sync proposals use the same option names as the Sync dialog.
+- **Ask in your AI CLI:** from a pod, a deployment, a Problems row or Go to, start your own command-line AI
+  tool in a terminal tab with a kubeconfig holding only that context (mode 0600, deleted when the tab closes),
+  an editable starter prompt and, if you want, a token for the MCP server for that tab. **Run again** reuses
+  the same kubeconfig. A tool that is not on PATH gets a tab that says so; nothing is written. Not offered on
+  a production context.
+- **CLI tools settings:** Settings > AI tools > CLI tools keeps your tool commands in `settings.toml`.
+  **Detect installed** checks PATH only, and **Remove** asks first. KubeCortex AI never downloads, installs or
+  runs a tool to check it.
+- **The built-in assistant is removed:** the assistant panel, its Settings pane, Ctrl+I and the model provider
+  code are gone. Use the MCP server or the AI CLI handoff with the AI tool you already use. Old assistant
+  settings in `settings.toml` are kept when the file is saved.
+- **The SRE agent is in progress and not part of this release.** It shows in the sidebar, Go to and Settings
+  with an "In progress" tag and cannot be turned on. It detects nothing and runs nothing. A saved agent setting
+  is left as it is.
+
+### App
+
+- **No cluster rail.** Switch clusters with the sidebar card, C, Alt+1 to Alt+9, Ctrl+K or the grouped tabs.
+  The sidebar shows on every screen; with no context open its card says "No cluster open" and opens the
+  switcher. Settings and Theme sit at the foot of the sidebar.
+- **Window buttons in a pill:** on Linux and Windows, Minimise, Maximise and Close sit together at the top
+  right, and Close turns red on hover. On macOS the system buttons keep a strip at the top of the sidebar. The
+  Window buttons setting is removed.
+- **Toolbox screen:** the command-line tools and auth plugins the app found, with Install for a missing
+  kubectl or helm, checked against its SHA-256.
+- **App log screen:** the app's own log lines at INFO and above, masked, kept in memory only.
+- **Update check:** Settings > Updates can check GitHub's releases once a week. It is off until you turn it on.
+- **No greyed-out "later" controls.** A control the app cannot perform is not shown. Removed: Helm Install and
+  Upgrade, High contrast, Watch reconnect, Reveal all keys, Backup Export and Import, and Logs Export. An
+  existing `theme = "high-contrast"` setting still loads.
 
 ## 0.1.5 — 2026-12-05
 
