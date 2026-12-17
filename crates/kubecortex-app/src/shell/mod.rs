@@ -250,6 +250,9 @@ pub struct Shell {
     /// The list filters' text, per context and screen (the mock's `lfKey`): a filter never shows
     /// on another tab or in another context.
     filters: BTreeMap<(ContextId, NavItem), String>,
+    /// The SRE agent is in progress (`Api::sre_in_progress`): its sidebar entry carries the tag
+    /// and opens nothing.
+    sre_in_progress: bool,
 }
 
 /// What the Problems entry's badge is: absent, a shimmer pill while the count is not read yet
@@ -289,7 +292,18 @@ impl Shell {
             dock_open: false,
             sidebar: chrome::SidebarLayout::Full,
             filters: BTreeMap::new(),
+            sre_in_progress: kubecortex_core::sre::AGENT_IN_PROGRESS,
         }
+    }
+
+    /// Whether the SRE agent is in progress (the app passes `Api::sre_in_progress`).
+    pub fn set_sre_in_progress(&mut self, in_progress: bool) {
+        self.sre_in_progress = in_progress;
+    }
+
+    /// Whether the SRE agent is in progress.
+    pub fn sre_in_progress(&self) -> bool {
+        self.sre_in_progress
     }
 
     /// Opens `item` as a tab and selects it, as clicking its sidebar entry does but without the
@@ -422,6 +436,7 @@ impl Shell {
             compact: icons,
             counts: &counts,
             problems_reading: matches!(self.problems, ProblemsBadge::Reading),
+            sre_in_progress: self.sre_in_progress,
         };
         egui::Panel::left("shell-sidebar")
             .exact_size(width)

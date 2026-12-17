@@ -24,6 +24,7 @@ pub mod palette;
 pub mod screens;
 pub mod shell;
 mod skeleton;
+mod sre_wip;
 pub mod theme;
 mod tick;
 pub mod tls;

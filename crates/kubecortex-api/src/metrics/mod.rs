@@ -9,6 +9,7 @@ mod convert;
 mod object_chart;
 mod queries;
 mod source;
+mod usage;
 
 pub use chart::{
     ChartHeader, ChartLine, ChartModel, GapKind, GapSpan, Hover, HoverRow, RangeReply, StartReason,
@@ -28,6 +29,7 @@ pub use queries::{
 };
 pub(crate) use source::candidate;
 pub use source::{SourceCheck, check_failure, query_failure, wants_port_forward_review};
+pub(crate) use usage::{join_node_readings, match_nodes, usage_promql, usage_read};
 
 #[cfg(test)]
 mod tests_chart;
@@ -41,3 +43,5 @@ mod tests_object_chart;
 mod tests_queries;
 #[cfg(test)]
 mod tests_source;
+#[cfg(test)]
+mod tests_usage;

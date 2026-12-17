@@ -45,6 +45,7 @@ impl Running {
                 triage: self.api.sre_triage_status(),
                 issues,
                 open,
+                in_progress: self.api.sre_in_progress(),
             })
         } else {
             None
@@ -74,6 +75,10 @@ impl Running {
     /// Opens an issue as the SRE agent's page from anywhere in the app ("Open issue"): the screen
     /// is selected, the issue expanded, and it no longer counts as new.
     pub(in crate::app) fn open_sre_issue(&mut self, id: &IssueId) {
+        // The SRE agent is in progress: nothing opens (owner decision 2026-12-17).
+        if self.api.sre_in_progress() {
+            return;
+        }
         self.go(NavItem::SreAgent);
         self.screens.open_sre_issue(id);
         if self.api.sre_issue(id).is_some_and(|i| i.is_new()) {
@@ -181,3 +186,7 @@ mod tests_settings;
 #[cfg(test)]
 #[path = "tests_w34_problems.rs"]
 mod tests_problems;
+
+#[cfg(test)]
+#[path = "tests_w42_sre_wip.rs"]
+mod tests_wip;

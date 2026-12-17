@@ -473,6 +473,8 @@ pub(super) struct SidebarState<'a> {
     pub counts: &'a BTreeMap<NavItem, super::chrome::NavCount>,
     /// The Problems count is not read yet: a shimmer pill, never a 0.
     pub problems_reading: bool,
+    /// The SRE agent is in progress: its entry carries the "In progress" tag and opens nothing.
+    pub sre_in_progress: bool,
 }
 
 /// Draws the sidebar into `ui` (already inside its panel, 232 px, or 52 px in the icon layout).
@@ -512,8 +514,12 @@ pub(super) fn show(
         count: state.counts.get(&sre),
         reading: false,
     };
-    let press = nav_rows::nav_row(ui, palette, (sre, sre == current), shown, state.compact);
-    actions.extend(press.map(|press| SidebarAction::Open(sre, press)));
+    if state.sre_in_progress {
+        nav_rows::in_progress_row(ui, theme, sre, state.compact);
+    } else {
+        let press = nav_rows::nav_row(ui, palette, (sre, sre == current), shown, state.compact);
+        actions.extend(press.map(|press| SidebarAction::Open(sre, press)));
+    }
     // The list scrolls; the foot stays pinned under it (`.nav-foot{position:sticky;bottom:0}`).
     let foot_h = super::sidebar_links::foot_height(state.compact);
     ScrollArea::vertical()

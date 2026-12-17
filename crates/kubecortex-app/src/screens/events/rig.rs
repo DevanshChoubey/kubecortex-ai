@@ -128,6 +128,7 @@ impl Rig {
             custom: None,
             discovery: None,
             metrics: None,
+            host: None,
             ops: None,
             overview: None,
             forwards: &[],

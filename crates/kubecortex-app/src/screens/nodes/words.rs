@@ -68,7 +68,7 @@ impl Usage {
     /// Asks the engine for the cells of `rows` over the latest metrics answer.
     pub(super) fn from_feeds(feeds: &Feeds<'_>, rows: &[NodeRow]) -> Self {
         feeds.metrics.map_or(Self::Reading, |metrics| {
-            Self::Cells(Api::node_usage(rows, metrics))
+            Self::Cells(Api::node_usage_with(rows, metrics, feeds.host))
         })
     }
 
@@ -124,6 +124,12 @@ pub(super) fn usage_text(
             };
             (label.clone(), color, None)
         }
+        // The Prometheus fallback had no figure for this Ready node: "not measured", never 0.
+        Some(Cell::Unknown { reason }) if reason.starts_with(kubecortex_api::NOT_MEASURED) => (
+            kubecortex_api::NOT_MEASURED.to_owned(),
+            p.ink_3,
+            Some(format!("No figure: {reason}.")),
+        ),
         Some(Cell::Unknown { reason }) => (
             "unknown".to_owned(),
             p.ink_3,
@@ -311,6 +317,61 @@ pub(super) fn taint_tone(taint: &NodeTaint) -> PillTone {
             PillTone::Warn
         }
     }
+}
+
+/// The one quiet line under the list when the cluster serves no metrics API (owner decision
+/// 2026-12-17): where CPU and Memory come from, naming each Ready node node-exporter did not
+/// measure, or why there are no figures. `None` when the metrics server answers. The `bool` says
+/// whether the line links to the metrics source settings.
+pub(super) fn source_line(
+    feeds: &Feeds<'_>,
+    context: Option<(&kubecortex_core::ContextId, &str)>,
+    usage: &Usage,
+    zone: crate::shell::ClockZone,
+) -> Option<(String, bool)> {
+    use crate::screens::usage_source;
+    let Some(QueryResult::Unsupported { .. }) = feeds.metrics else {
+        return None;
+    };
+    if let Some(QueryResult::Value(host)) = feeds.host {
+        let unmeasured: Vec<&str> = match usage {
+            Usage::Reading => Vec::new(),
+            Usage::Cells(cells) => cells
+                .iter()
+                .filter(|(_, c)| {
+                    matches!(&c.cpu, Cell::Unknown { reason } if reason.starts_with(kubecortex_api::NOT_MEASURED))
+                })
+                .map(|(name, _)| name.as_str())
+                .collect(),
+        };
+        let gap = match unmeasured.as_slice() {
+            [] => String::new(),
+            [one] => format!(" {one} has no node-exporter series, so it is not measured (not 0)."),
+            many => format!(
+                " {} have no node-exporter series, so they are not measured (not 0).",
+                many.join(", ")
+            ),
+        };
+        return Some((
+            format!(
+                "CPU and memory from Prometheus, {}, sampled {}: whole nodes, from \
+                 node-exporter. No metrics server in this cluster.{gap}",
+                host.value.source,
+                crate::shell::format_hms(host.value.at, zone)
+            ),
+            false,
+        ));
+    }
+    let (id, name) = context?;
+    let why = usage_source::why(
+        &feeds.api.metrics_source(id),
+        name,
+        usage_source::host_said(feeds.host),
+    );
+    Some((
+        usage_source::no_figures(&why, "CPU and memory"),
+        !why.checking,
+    ))
 }
 
 #[cfg(test)]

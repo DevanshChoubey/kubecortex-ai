@@ -44,6 +44,8 @@ pub struct Source<'a> {
     pub lock_blocked: Option<&'static str>,
     /// Whether the MCP server is listening (for "Stop the MCP server").
     pub mcp_on: bool,
+    /// The SRE agent is in progress: its entry is listed with the tag and cannot be chosen.
+    pub sre_in_progress: bool,
 }
 
 /// What the user picked.
@@ -367,6 +369,8 @@ fn entries(source: &Source<'_>) -> Vec<Entry> {
             .iter()
             .flat_map(|(_, items)| items.iter().copied()),
     ) {
+        // The SRE agent is in progress: listed, tagged, never run (owner decision 2026-12-17).
+        let wip = item == NavItem::SreAgent && source.sre_in_progress;
         out.push(Entry {
             choice: Choice::Screen(item),
             rank: Rank::Screen,
@@ -374,7 +378,7 @@ fn entries(source: &Source<'_>) -> Vec<Entry> {
             label: item.title().to_owned(),
             kind: "Screen".to_owned(),
             text: item.search_words(),
-            unavailable: None,
+            unavailable: wip.then_some(crate::sre_wip::TAG),
         });
     }
     for pod in source.pods {

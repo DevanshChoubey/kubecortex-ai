@@ -49,6 +49,7 @@ impl Running {
                 self.api.mcp_indicator(),
                 kubecortex_core::McpIndicator::Listening { .. }
             ),
+            sre_in_progress: self.api.sre_in_progress(),
         };
         let keys = std::mem::take(&mut self.palette_keys);
         if let Some(choice) = self.palette.show(ui.ctx(), &theme, &source, &keys) {

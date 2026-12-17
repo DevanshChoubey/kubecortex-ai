@@ -69,6 +69,9 @@ pub struct Api {
     sre_triage: Arc<crate::sre::TriageService>,
     /// The SRE agent's state and store (Wave 34).
     sre_agent: sre_agent::SreAgent,
+    /// Whether the SRE agent is in progress (`kubecortex_core::sre::AGENT_IN_PROGRESS`): its
+    /// detectors, triage and sending do not run.
+    sre_in_progress: bool,
     /// The update check (Wave 36).
     web: web_hosts::WebState,
     live: Arc<dyn crate::live::LiveProbe>,
@@ -119,6 +122,7 @@ impl Api {
             secret_items: Arc::new(crate::external::secrets::OsItems),
             sre_triage: Arc::new(crate::sre::TriageService::from_process()),
             sre_agent: sre_agent::SreAgent::default(),
+            sre_in_progress: kubecortex_core::sre::AGENT_IN_PROGRESS,
             web: web_hosts::WebState::real(),
             live: Arc::new(crate::live::NetProbe::new(crate::OfflineGate::new())),
             toolbox: Arc::new(crate::toolbox::SystemToolbox),
@@ -388,6 +392,7 @@ pub use permissions::{AccessView, ReviewView};
 pub use upgrade::UpgradeReads;
 mod forwards;
 mod helm;
+mod host_usage;
 mod net;
 mod production;
 mod scaling;
@@ -428,8 +433,10 @@ mod ops;
 mod overview;
 mod overview_capacity;
 mod overview_counts;
+pub use host_usage::{NODE_EXPORTER_NOT_SCRAPED, source_name};
 pub use nav_counts::{PodsNotReady, event_warnings, nodes_not_ready, pods_not_ready};
 pub use overview::{KindSource, OverviewSources};
+pub use overview_capacity::NOT_MEASURED;
 mod reads;
 mod reveal;
 mod several;
@@ -461,6 +468,8 @@ mod tests_esync;
 mod tests_forwards;
 #[cfg(test)]
 mod tests_helm;
+#[cfg(test)]
+mod tests_host_usage;
 #[cfg(test)]
 mod tests_insights;
 #[cfg(test)]
@@ -499,6 +508,8 @@ mod tests_scaling;
 mod tests_several;
 #[cfg(test)]
 mod tests_sre_agent;
+#[cfg(test)]
+mod tests_sre_in_progress;
 #[cfg(test)]
 mod tests_streams;
 #[cfg(test)]

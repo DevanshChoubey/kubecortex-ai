@@ -113,6 +113,9 @@ fn world(tag: &str, preset: TriagePreset, script: Option<&str>, protected: bool)
     let services = Services {
         settings: Some(Arc::new(SettingsStore::in_memory(settings))),
         sre_triage: Some(Arc::new(triage)),
+        // The agent turned on: it is in progress in the release build (owner decision
+        // 2026-12-17); these tests keep its behaviour covered.
+        sre_in_progress: Some(false),
         ..Services::default()
     };
     let mut app = App::with_services(

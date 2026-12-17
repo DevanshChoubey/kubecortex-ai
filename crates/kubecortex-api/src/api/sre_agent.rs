@@ -155,7 +155,10 @@ impl Api {
         match SreStore::open(dir) {
             Ok((store, loaded)) => {
                 *locked(&self.mcp.core.issues) = loaded.book;
-                self.sre_triage.set_automatic(loaded.agent.triage);
+                // While the agent is in progress a saved "Triage automatically" is kept in the
+                // file but never armed.
+                self.sre_triage
+                    .set_automatic(loaded.agent.triage && !self.sre_in_progress);
                 *locked(&self.sre_agent.state) = loaded.agent;
                 *locked(&self.sre_agent.notes) = loaded
                     .problems
@@ -167,6 +170,20 @@ impl Api {
             Err(e) => *locked(&self.sre_agent.notes) = vec![e.to_string()],
         }
         self
+    }
+
+    /// Turns the SRE agent on (`false`) or keeps it in progress (`true`). The default is
+    /// `kubecortex_core::sre::AGENT_IN_PROGRESS`; tests of the agent's behaviour turn it on.
+    #[must_use]
+    pub fn with_sre_in_progress(mut self, in_progress: bool) -> Self {
+        self.sre_in_progress = in_progress;
+        self
+    }
+
+    /// Whether the SRE agent is in progress: every entry point says so, and its detectors,
+    /// triage and sending do not run (owner decision 2026-12-17).
+    pub fn sre_in_progress(&self) -> bool {
+        self.sre_in_progress
     }
 
     /// Replaces the triage command runner (tests and headless renders pass one with a fixed
@@ -192,15 +209,23 @@ impl Api {
         self.sre_saver().save();
     }
 
-    fn sre_change<R>(&self, f: impl FnOnce(&mut AgentState) -> R) -> R {
-        let out = f(&mut locked(&self.sre_agent.state));
+    fn sre_change(&self, f: impl FnOnce(&mut AgentState)) {
+        // While the agent is in progress its state and `sre-agent.json` are left as they are.
+        if self.sre_in_progress {
+            return;
+        }
+        f(&mut locked(&self.sre_agent.state));
         self.sre_save();
-        out
     }
 
-    /// The agent's state for the status line, the sidebar and Settings.
+    /// The agent's state for the status line, the sidebar and Settings. While the agent is in
+    /// progress it is Off, whatever the saved state says (the saved file is left as it is).
     pub fn sre_status(&self) -> SreAgentStatus {
-        let state = locked(&self.sre_agent.state).clone();
+        let mut state = locked(&self.sre_agent.state).clone();
+        if self.sre_in_progress {
+            state.running = false;
+            state.triage = false;
+        }
         let run = match (state.running, state.paused_at) {
             (false, _) => SreRun::Off,
             (true, Some(at)) => SreRun::Paused { at },
@@ -263,6 +288,9 @@ impl Api {
 
     /// The standing choice "Triage automatically" (rule D6), kept with the agent's state.
     pub fn sre_set_triage_auto(&self, on: bool) {
+        if self.sre_in_progress {
+            return;
+        }
         self.sre_triage.set_automatic(on);
         self.sre_change(|s| s.triage = on);
     }
@@ -270,6 +298,10 @@ impl Api {
     /// What a detection pass found, from the collector: the findings go through the book's
     /// lifecycle and the pass's coverage is kept for the status line.
     pub fn sre_record_pass(&self, run: &Run, detection: &Detection) -> RunReport {
+        if self.sre_in_progress {
+            // The detectors do not run in this release: nothing is recorded.
+            return RunReport::default();
+        }
         let context = run.context.clone();
         let at = run.now;
         let report = locked(&self.mcp.core.issues).apply_run(run, &Thresholds::default());
@@ -333,6 +365,9 @@ impl Api {
     ///
     /// [`BookError`] when the issue is gone or not open.
     pub fn sre_send(&self, id: &IssueId) -> Result<ChannelPush, BookError> {
+        if self.sre_in_progress {
+            return Err(BookError::InProgress);
+        }
         let now = self.clock.now();
         locked(&self.mcp.core.issues).send(id, now)?;
         let push = self.mcp_push_issue(id);

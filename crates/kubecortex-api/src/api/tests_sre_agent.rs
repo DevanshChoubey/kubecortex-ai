@@ -27,8 +27,13 @@ fn ctx(name: &str) -> ContextId {
     ContextId(name.to_owned())
 }
 
+/// The agent turned on: these tests keep its behaviour covered while it is in progress in the
+/// release build (`kubecortex_core::sre::AGENT_IN_PROGRESS`, owner decision 2026-12-17); the
+/// in-progress behaviour has its own tests in `tests_sre_in_progress.rs`.
 fn api() -> Api {
-    api_over_fixture(FixtureBackend::demo()).0
+    api_over_fixture(FixtureBackend::demo())
+        .0
+        .with_sre_in_progress(false)
 }
 
 fn judged(mut i: Issue, name: &str, verdict: Option<TriageVerdict>) -> Issue {

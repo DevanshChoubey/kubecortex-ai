@@ -35,6 +35,9 @@ pub enum BookError {
         /// The id.
         id: String,
     },
+    /// The SRE agent is in progress and does not run in this release.
+    #[error("the SRE agent is in progress and is not part of this release")]
+    InProgress,
     /// The issue was never sent, so nothing can pick it up.
     #[error("issue {id} was not sent to an AI tool")]
     NotSent {

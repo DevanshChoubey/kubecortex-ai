@@ -219,6 +219,7 @@ pub(crate) fn test_card(
             | TriageError::Cancelled
             | TriageError::AutomaticOff
             | TriageError::NoAnswer
+            | TriageError::InProgress
             | TriageError::Run(_)),
         ) => return Err(format!("Test did not run: {e}.")),
     };

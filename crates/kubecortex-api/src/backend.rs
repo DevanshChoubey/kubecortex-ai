@@ -569,6 +569,20 @@ pub trait ClusterBackend: Send + Sync + 'static {
         not_wired()
     }
 
+    /// 2026-12-17 (owner decision, `design/mock/NOTES.md` "Overview capacity without
+    /// metrics-server"): one named instant query (`metrics::usage_promql`) for the node and pod
+    /// use read when the cluster serves no metrics API. Values are exact integers in the query's
+    /// unit, rounded up; a sample left out (negative, not finite, unreadable) makes the answer
+    /// partial, naming it. Default: `Unsupported` (rule A1).
+    fn prometheus_instant(
+        &self,
+        _context: &ContextId,
+        _endpoint: PrometheusEndpoint,
+        _query: kubecortex_core::UsageQuery,
+    ) -> BoxFuture<QueryResult<Vec<kubecortex_core::UsageSample>>> {
+        not_wired()
+    }
+
     /// Wave 16 (interface request 2026-12-01): the capability probe (`metrics::probe_promql`) for
     /// `queries`, run once per source and cached by the caller: which required series are
     /// missing. Default: `Unsupported` (rule A1).

@@ -605,6 +605,30 @@ impl ClusterBackend for KubeBackend {
         )
     }
 
+    fn prometheus_instant(
+        &self,
+        context: &ContextId,
+        endpoint: kubecortex_core::PrometheusEndpoint,
+        query: kubecortex_core::UsageQuery,
+    ) -> BoxFuture<QueryResult<Vec<kubecortex_core::UsageSample>>> {
+        if endpoint.transport == kubecortex_core::MetricsTransport::External {
+            return prometheus_external::instant_usage(
+                Arc::clone(&self.external),
+                context,
+                &endpoint,
+                query,
+            );
+        }
+        prometheus::instant_usage(
+            Arc::clone(&self.cache),
+            Arc::clone(&self.clock),
+            Arc::clone(&self.prom_forwards),
+            context,
+            endpoint,
+            query,
+        )
+    }
+
     fn prometheus_query_range(
         &self,
         context: &ContextId,

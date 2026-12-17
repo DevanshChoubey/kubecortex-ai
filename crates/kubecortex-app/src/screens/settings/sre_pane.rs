@@ -89,6 +89,9 @@ pub(crate) struct SreData {
     pub(crate) mcp: McpLook,
     /// The contexts to tick.
     pub(crate) contexts: Vec<WatchRow>,
+    /// The agent is in progress (`Api::sre_in_progress`): one line with the tag, and the rest
+    /// drawn disabled.
+    pub(crate) in_progress: bool,
 }
 
 /// The text fields being edited; `None` shows the saved value.
@@ -111,13 +114,40 @@ pub(super) fn show(
         return;
     };
     let theme = view.theme;
-    let triage = &view.settings.sre_triage;
     ui.add_space(6.0);
     muted(
         ui,
         theme,
         "Finds problems with detectors that run no model, groups them by cause, and can ask your own AI command whether each one needs a person. It never changes a cluster and never proposes a change; your AI tool does that, through the MCP server, and you confirm.",
     );
+    if data.in_progress {
+        // Owner decision 2026-12-17: the whole agent is disabled in this release. One line, then
+        // the settings as they are, disabled; nothing pressed here is carried out.
+        ui.horizontal(|ui| {
+            crate::sre_wip::tag(ui, theme);
+            muted(
+                ui,
+                theme,
+                "The SRE agent is being built and is not part of this release. Its settings are shown as they will be; none can be changed yet.",
+            );
+        });
+        let mut ignored = Vec::new();
+        ui.add_enabled_ui(false, |ui| fields(screen, ui, view, data, &mut ignored));
+        return;
+    }
+    fields(screen, ui, view, data, asked);
+}
+
+/// The pane's settings, below its description.
+fn fields(
+    screen: &mut SettingsScreen,
+    ui: &mut Ui,
+    view: &SettingsView<'_>,
+    data: &SreData,
+    asked: &mut Vec<SreSet>,
+) {
+    let theme = view.theme;
+    let triage = &view.settings.sre_triage;
     on_off(ui, view, data, asked);
     watched(ui, theme, data, asked);
     row(

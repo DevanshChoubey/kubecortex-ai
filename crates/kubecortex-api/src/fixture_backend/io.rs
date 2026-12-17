@@ -363,6 +363,17 @@ pub(super) fn snapshot<T>(value: T) -> QueryResult<T> {
     })
 }
 
+/// [`snapshot`] covering `scope` of what was asked.
+pub(super) fn scoped<T>(value: T, scope: ResultScope) -> QueryResult<T> {
+    QueryResult::Value(Snapshot {
+        value,
+        freshness: Freshness::Snapshot {
+            at: super::fixture_epoch(),
+        },
+        scope,
+    })
+}
+
 pub(super) fn get_pod(
     scenario: &Scenario,
     context: &ContextId,

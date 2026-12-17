@@ -361,6 +361,36 @@ pub(super) fn probe(
     })
 }
 
+/// One named instant query for the use read without a metrics API (`metrics::usage_promql`).
+pub(super) fn instant_usage(
+    cache: Arc<ClientCache>,
+    clock: Arc<dyn Clock>,
+    memory: ForwardMemory,
+    context: &ContextId,
+    endpoint: PrometheusEndpoint,
+    query: kubecortex_core::UsageQuery,
+) -> BoxFuture<QueryResult<Vec<kubecortex_core::UsageSample>>> {
+    let context = context.clone();
+    Box::pin(async move {
+        let target = prom_target(&context, &endpoint);
+        let client = match client(&cache, &target).await {
+            Ok(c) => c,
+            Err(e) => return QueryResult::Error(*e),
+        };
+        let reach = Reach {
+            cache,
+            clock,
+            memory,
+            context,
+            endpoint,
+        };
+        match instant(&reach, &client, crate::metrics::usage_promql(query)).await {
+            Ok(answer) => crate::metrics::usage_read(query, &answer, read_scoped),
+            Err(error) => QueryResult::Error(query_failure(&error, target)),
+        }
+    })
+}
+
 /// One instant query through `reach`.
 async fn instant(
     reach: &Reach,

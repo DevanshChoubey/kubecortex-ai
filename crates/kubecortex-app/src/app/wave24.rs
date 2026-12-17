@@ -20,6 +20,9 @@ struct Usage {
     of: (ContextId, NamespaceScope),
     read: Option<Ticket<PodsUsage>>,
     next: SystemTime,
+    /// Whether the metrics source could be asked when the last read started: once it can, the
+    /// figures are read again at once (cAdvisor when there is no metrics server, 2026-12-17).
+    source_ready: bool,
 }
 
 /// The dialogs and polls of Wave 24.
@@ -126,8 +129,10 @@ impl Running {
         let shown = self.shell.has_tab() && self.shell.current().screen() == Screen::Pods;
         let Some(context) = self.current.clone().filter(|_| shown) else {
             self.w24.usage = None;
+            self.screens.set_pods_source(None);
             return;
         };
+        let of_context = context.clone();
         let of = (context, self.scope.clone());
         if self.w24.usage.as_ref().is_none_or(|u| u.of != of) {
             // What was read for another list says nothing about this one.
@@ -136,8 +141,19 @@ impl Running {
                 of,
                 read: None,
                 next: now,
+                source_ready: false,
             });
         }
+        // Where CPU and memory come from when there is no metrics server (2026-12-17).
+        let name = self
+            .context_views()
+            .into_iter()
+            .find(|v| v.id == of_context)
+            .map_or_else(|| of_context.as_str().to_owned(), |v| v.name);
+        let view = self.api.metrics_source(&of_context);
+        let ready = view.can_query();
+        self.screens
+            .set_pods_source(Some((of_context.clone(), name, view)));
         let Some(usage) = self.w24.usage.as_mut() else {
             return;
         };
@@ -151,9 +167,10 @@ impl Running {
                 TicketPoll::Lost => usage.read = None,
             }
         }
-        if usage.read.is_none() && now >= usage.next {
+        if usage.read.is_none() && (now >= usage.next || (ready && !usage.source_ready)) {
             usage.read = Some(self.api.pods_usage(&usage.of.0, &usage.of.1));
             usage.next = now + super::wave4::METRICS_EVERY;
+            usage.source_ready = ready;
         }
         if let Ok(wait) = usage.next.duration_since(now) {
             ctx.request_repaint_after(wait);

@@ -29,6 +29,11 @@ pub(super) fn show(ui: &mut Ui, ctx: &mut ContentCtx<'_>, state: &mut State) {
 
 fn body(ui: &mut Ui, ctx: &mut ContentCtx<'_>, state: &mut State, view: &SreView) {
     let keys = std::mem::take(&mut state.keys);
+    if view.in_progress {
+        state.pane.close();
+        in_progress_page(ui, ctx);
+        return;
+    }
     if view.status.run == SreRun::Off {
         state.pane.close();
         above(ui, ctx, state, view);
@@ -598,4 +603,25 @@ fn off_card(ui: &mut Ui, theme: &Theme, state: &mut State) {
         state.actions.push(SreAction::OpenSettings);
         ui.ctx().request_repaint();
     }
+}
+
+/// The page while the agent is in progress (owner decision 2026-12-17): reached only by a tab
+/// kept from before; it says so and offers nothing.
+fn in_progress_page(ui: &mut Ui, ctx: &ContentCtx<'_>) {
+    ui.add_space(9.0);
+    ui.horizontal(|ui| {
+        ui.label(
+            egui::RichText::new("SRE agent")
+                .font(crate::theme::semibold_font(16.0))
+                .color(ctx.theme.palette.ink),
+        );
+        crate::sre_wip::tag(ui, &ctx.theme);
+    });
+    ui.add_space(6.0);
+    ui.label(
+        egui::RichText::new(
+            "The SRE agent is being built and is not part of this release. Its detectors do not run and nothing is sent.",
+        )
+        .color(ctx.theme.palette.ink_2),
+    );
 }

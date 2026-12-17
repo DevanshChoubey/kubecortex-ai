@@ -76,8 +76,9 @@ const COLUMNS: [Column; 10] = [
     column("Status", Some(158.0), false, false),
     column("Ready", Some(64.0), true, false),
     column("Restarts", Some(80.0), true, false),
-    column("CPU", Some(64.0), true, true),
-    column("Memory", Some(80.0), true, true),
+    // Wide enough for "not measured" (no series from the metrics source, W42).
+    column("CPU", Some(108.0), true, true),
+    column("Memory", Some(108.0), true, true),
     column("Node", Some(108.0), false, true),
     column("Age", Some(60.0), true, true),
 ];
@@ -100,6 +101,15 @@ pub(super) struct PodsState {
     pub(super) bulk: bulk::Bulk,
     /// What the metrics server said about the pods; `None` until it answered.
     pub(super) usage: Option<Arc<PodsUsage>>,
+    /// The open context and its metrics source, for the line that says where CPU and memory
+    /// come from when there is no metrics server (2026-12-17); set by the app each frame.
+    pub(super) source: Option<(
+        kubecortex_core::ContextId,
+        String,
+        kubecortex_core::MetricsSourceView,
+    )>,
+    /// "Metrics source settings" was clicked on that line: the app opens them.
+    pub(super) settings: Option<kubecortex_core::ContextId>,
 }
 
 impl Default for PodsState {
@@ -115,6 +125,8 @@ impl Default for PodsState {
             step: 0,
             bulk: bulk::Bulk::default(),
             usage: None,
+            source: None,
+            settings: None,
         }
     }
 }
@@ -299,7 +311,13 @@ pub(super) fn show(
                     states::empty_scoped(ui, theme, "pods", place, live);
                 }
             } else {
-                usage::note(ui, theme, state.usage.as_deref());
+                let source = state
+                    .source
+                    .as_ref()
+                    .map(|(_, name, view)| (name.as_str(), view));
+                if usage::note(ui, theme, (state.usage.as_deref(), source), ctx.view.zone) {
+                    state.settings = state.source.as_ref().map(|(id, _, _)| id.clone());
+                }
                 list(ui, ctx, state, rows, (narrowed, live));
             }
         }

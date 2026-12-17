@@ -171,6 +171,9 @@ pub struct PromScenario {
     pub workloads: BTreeMap<(String, String), WorkloadResolution>,
     /// Each claim's facts from the API, by `(namespace, claim)`.
     pub claims: BTreeMap<(String, String), PvcFacts>,
+    /// The instant answers for the use read without a metrics API, per named query (2026-12-17).
+    /// A query with no entry answers with no series.
+    pub instant: BTreeMap<kubecortex_core::UsageQuery, Vec<super::metrics_usage::InstantSeries>>,
 }
 
 pub(super) fn target(context: &ContextId, namespace: Option<&str>, kind: &str) -> Target {
@@ -282,6 +285,25 @@ pub(super) fn check(
         status: status_of(prom, answer, endpoint),
         forwarded: forwarded(prom, endpoint.transport),
     })
+}
+
+/// One named instant query (2026-12-17): refused as the check said, else the scenario's answer.
+pub(super) fn instant(
+    scenario: &Scenario,
+    context: &ContextId,
+    endpoint: &PrometheusEndpoint,
+    query: kubecortex_core::UsageQuery,
+) -> QueryResult<Vec<kubecortex_core::UsageSample>> {
+    let Some(prom) = &scenario.prometheus else {
+        return not_scripted();
+    };
+    if endpoint.transport == MetricsTransport::External {
+        return not_scripted();
+    }
+    if let Some(refusal) = refused(prom, context, endpoint) {
+        return refusal;
+    }
+    super::metrics_usage::answer(prom, query)
 }
 
 /// A query through a transport that does not answer fails as the check said.

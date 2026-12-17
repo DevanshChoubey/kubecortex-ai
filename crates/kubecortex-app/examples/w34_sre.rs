@@ -954,6 +954,9 @@ fn harness(name: &str, v: &Variant) -> Result<H> {
             toolbox: Some(Arc::new(Machine)),
             sre_triage: Some(Arc::new(triage)),
             sre_dir: Some(sre),
+            // The agent as designed: it is in progress in the release build (owner decision
+            // 2026-12-17); `w42_usage` renders the in-progress entry points.
+            sre_in_progress: Some(false),
             ..Services::default()
         },
     )

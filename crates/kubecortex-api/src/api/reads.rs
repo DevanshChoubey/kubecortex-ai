@@ -58,7 +58,8 @@ impl Api {
     }
 
     /// What the pods in `scope` use now, from the metrics server: one read per namespace, each with
-    /// its own answer.
+    /// its own answer. When every read says there is no metrics server and the context's
+    /// Prometheus can be asked, the figures are cAdvisor's instead (never both).
     pub fn pods_usage(
         &self,
         context: &ContextId,
@@ -70,12 +71,18 @@ impl Api {
             .into_iter()
             .map(|read| (read.clone(), self.backend.pods_usage(context, read)))
             .collect();
+        // With no metrics API, cAdvisor through the context's Prometheus (2026-12-17).
+        let prometheus = self.usage_ask(context);
+        let clock = std::sync::Arc::clone(&self.clock);
         self.spawn_ticket(span, async move {
             let mut all = crate::PodsUsage::default();
             for (scope, read) in reads {
                 all.add(scope, read.await);
             }
-            all
+            match prometheus {
+                Some(ask) if all.no_metrics_server() => ask.pods(clock.now()).await,
+                Some(_) | None => all,
+            }
         })
     }
 

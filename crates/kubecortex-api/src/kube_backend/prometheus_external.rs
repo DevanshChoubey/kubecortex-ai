@@ -235,6 +235,32 @@ pub(super) fn probe(
     })
 }
 
+/// One named instant query for the use read without a metrics API (`metrics::usage_promql`).
+pub(super) fn instant_usage(
+    env: Arc<ExternalEnv>,
+    context: &ContextId,
+    endpoint: &PrometheusEndpoint,
+    query: kubecortex_core::UsageQuery,
+) -> BoxFuture<QueryResult<Vec<kubecortex_core::UsageSample>>> {
+    let context = context.clone();
+    let config = external_of(endpoint);
+    Box::pin(async move {
+        let Ok(config) = config else {
+            return unsupported();
+        };
+        let ask = Ask {
+            env,
+            context: context.clone(),
+            config: config.clone(),
+            typed: None,
+        };
+        match ask.instant(crate::metrics::usage_promql(query)).await {
+            Ok(answer) => crate::metrics::usage_read(query, &answer, read_scoped),
+            Err(failure) => QueryResult::Error(query_error(&context, &config, &failure)),
+        }
+    })
+}
+
 /// One range query.
 pub(super) fn query_range(
     env: Arc<ExternalEnv>,

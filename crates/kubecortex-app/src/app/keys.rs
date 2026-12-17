@@ -151,7 +151,8 @@ impl Running {
     fn go_scopes(&self) -> Vec<Scope> {
         let mut scopes = vec![Scope::Anywhere, Scope::Go];
         // `W` wraps the lines wherever logs are on screen (the logs take it themselves).
-        if !self.logs_on_screen() {
+        // While the SRE agent is in progress `W` opens nothing (owner decision 2026-12-17).
+        if !self.logs_on_screen() && !self.api.sre_in_progress() {
             scopes.push(Scope::SreGo);
         }
         scopes
