@@ -2,7 +2,7 @@
 name = "kubecortex-sidecar-protocol"
 description = "The JSON-RPC protocol between the host and an executable extension's sidecar."
 # MIT licensed: see LICENSE-MIT in this crate.
-version = "0.1.5"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
 repository.workspace = true
