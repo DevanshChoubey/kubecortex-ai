@@ -6,6 +6,11 @@ wave plans in `docs/plans/`.
 
 ## [Unreleased]
 
+### App
+
+- Releases are published as the latest release, so the update check finds them. Only tags with a
+  pre-release part, such as `v0.3.0-rc.1`, are marked as pre-releases.
+
 ## 0.2.0 — 2026-12-17
 
 lensAI is now **KubeCortex AI**. This release adds the Delivery screens for Argo CD and Flux, an MCP
