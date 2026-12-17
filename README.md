@@ -15,7 +15,7 @@ servers: no account, no cloud service, no telemetry.
 
 It is built around one promise. A status is shown as current only when it is current. Anything it
 cannot know is shown as unsupported, with the reason. Nothing changes on a cluster without your
-confirmation, and production contexts change only through a pull request. See
+confirmation, and KubeCortex AI never changes a context you flagged as production. See
 [the safety model](#safety-model).
 
 The name is a working name and may change (see [NOTICE](NOTICE)). It was called lensAI until
@@ -190,16 +190,17 @@ wgpu or winit; CI checks this on every pull request.
   Switching context or namespace cancels pending confirmations. If the object changed since it was
   shown, the change is reported and not retried silently.
 
-**Production contexts change only through a pull request.** A context flagged as production is
-changed only through a pull request (rule A11). KubeCortex AI never applies a change there, from the UI
-or MCP. A write ends in a pull request draft against the object's Git source (the
-Argo CD or Flux source that owns it, or a repository the user linked to the context), or in
-`Unsupported` when no source is known. There is no override in the app. On a production context
+**Production contexts are read only.** KubeCortex AI never applies a change to a context flagged as
+production, from the UI or over MCP (rule A11). An action there stops at a short notice that the
+change belongs in a pull request to the Git source that owns the object; the app does not open or
+draft that pull request for you. There is no override in the app. On a production context
 the typed context name is also required for destructive actions, and turning the flag off requires
 typing the name and is recorded in the audit log.
 
-**The AI only proposes.** AI tools connected over MCP read and propose. A proposal goes
-through the same confirmation a human uses; nothing is applied on its own.
+**The AI only proposes.** AI tools connected over MCP read and propose. A proposal waits until you
+open it, then goes through the same confirmation a human uses; nothing is applied on its own.
+"Ask in your AI CLI" is different: it starts your own command-line tool with a kubeconfig scoped to
+one context, and what that tool runs itself is outside KubeCortex AI's confirmation.
 
 **Secrets stay hidden.** Tokens, client keys, exec-credential output and `Secret` values never reach
 logs or crash reports. A `Secret` value is shown only after an explicit, confirmed

@@ -11,10 +11,11 @@ KubeCortex AI uses the network only for the following, and only when you cause i
 - **Your clusters.** It reads your kubeconfig and talks to the Kubernetes API servers of the
   contexts you open, through the auth plugins your kubeconfig names. Starting the app contacts no
   cluster until you open a context.
-- **The AI assistant, if you turn it on.** When you press a button that asks the assistant, your
-  question and the cluster details the assistant is given are sent to the AI provider you
-  configured (for example Anthropic or OpenAI), with your own API key. Secret values, tokens and
-  client keys are never sent. The provider handles that data under its own privacy policy.
+- **AI tools you connect.** KubeCortex AI has no AI provider of its own and sends nothing to one.
+  The MCP server listens only on a socket on this computer, and only after you start it; an AI tool
+  you connect with a token reads the contexts you expose to it. "Ask in your AI CLI" starts your
+  own command-line AI tool with a kubeconfig for one context. What those tools send to their
+  provider is up to them and their provider's privacy policy.
 - **Helm repositories you use.** Installing or upgrading a chart fetches it from the repository
   you chose.
 - **A metrics address you enter.** If you set a context's metrics source to an External URL, it
@@ -32,12 +33,13 @@ KubeCortex AI does not contact any server run by the project.
 ## What KubeCortex AI stores
 
 Settings, the audit log of actions it took, and its caches stay on your computer, in your user
-profile. The AI assistant's API key is kept in your operating system's keychain. Nothing is
-uploaded.
+profile. Credentials you enter, such as for an External metrics URL, are kept in your operating
+system's keychain. Nothing is uploaded.
 
 ## Your controls
 
-- Leave the AI assistant off, or remove its API key, and no request goes to an AI provider.
+- Leave the MCP server stopped, or revoke a client's token in Settings > AI tools > MCP server, and
+  no AI tool can read through KubeCortex AI.
 - Close a context to stop its cluster requests.
 - Uninstall: on Windows through Settings → Apps, on macOS by deleting the app, on Linux through
   your package manager. Your settings folder and keychain entries can then be deleted by hand.
