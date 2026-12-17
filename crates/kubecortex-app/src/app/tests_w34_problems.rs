@@ -41,6 +41,9 @@ fn on_problems(dir: &Dir) -> H {
     let services = Services {
         settings: Some(Arc::new(SettingsStore::in_memory(Settings::default()))),
         sre_triage: Some(Arc::new(triage)),
+        // The agent turned on: it is in progress in the release build (owner decision
+        // 2026-12-17); these tests keep its behaviour covered.
+        sre_in_progress: Some(false),
         ..Services::default()
     };
     let app = App::with_services(

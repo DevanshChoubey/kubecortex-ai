@@ -173,12 +173,14 @@ impl App {
             Ok(api) => {
                 let api = services.apply(api);
                 let contexts = Contexts::Loading(api.list_contexts());
+                let mut shell = Shell::new();
+                shell.set_sre_in_progress(api.sre_in_progress());
                 let mut running = Box::new(Running {
                     api,
                     clock,
                     zone: ClockZone::Local,
                     contexts,
-                    shell: Shell::new(),
+                    shell,
                     current: None,
                     scope: NamespaceScope::All,
                     namespaces: None,

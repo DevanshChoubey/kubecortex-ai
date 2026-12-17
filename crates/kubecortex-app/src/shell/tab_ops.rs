@@ -38,6 +38,10 @@ impl Shell {
     /// Opens `item` from navigation: an open tab is selected; otherwise it replaces the preview
     /// tab or is added (T5). `keep` is Ctrl+click: a kept tab.
     pub(super) fn navigate(&mut self, item: NavItem, keep: bool) {
+        // The SRE agent is in progress: its entry points open nothing (owner decision 2026-12-17).
+        if item == NavItem::SreAgent && self.sre_in_progress {
+            return;
+        }
         self.tabs.navigate(item, keep);
         self.current = item;
     }

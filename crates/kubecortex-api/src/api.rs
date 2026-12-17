@@ -69,6 +69,9 @@ pub struct Api {
     sre_triage: Arc<crate::sre::TriageService>,
     /// The SRE agent's state and store (Wave 34).
     sre_agent: sre_agent::SreAgent,
+    /// Whether the SRE agent is in progress (`kubecortex_core::sre::AGENT_IN_PROGRESS`): its
+    /// detectors, triage and sending do not run.
+    sre_in_progress: bool,
     /// The update check (Wave 36).
     web: web_hosts::WebState,
     live: Arc<dyn crate::live::LiveProbe>,
@@ -119,6 +122,7 @@ impl Api {
             secret_items: Arc::new(crate::external::secrets::OsItems),
             sre_triage: Arc::new(crate::sre::TriageService::from_process()),
             sre_agent: sre_agent::SreAgent::default(),
+            sre_in_progress: kubecortex_core::sre::AGENT_IN_PROGRESS,
             web: web_hosts::WebState::real(),
             live: Arc::new(crate::live::NetProbe::new(crate::OfflineGate::new())),
             toolbox: Arc::new(crate::toolbox::SystemToolbox),
@@ -504,6 +508,8 @@ mod tests_scaling;
 mod tests_several;
 #[cfg(test)]
 mod tests_sre_agent;
+#[cfg(test)]
+mod tests_sre_in_progress;
 #[cfg(test)]
 mod tests_streams;
 #[cfg(test)]

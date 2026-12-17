@@ -470,8 +470,14 @@ impl SettingsScreen {
                         | Pane::Updates => {}
                     }
                     let current = pane == self.pane;
+                    let top = ui.cursor().top();
                     if widgets::nav_item(ui, view.theme, pane.icon(), pane.title(), current) {
                         self.pane = pane;
+                    }
+                    // The SRE agent is in progress: its entry is tagged; the pane still opens.
+                    if pane == Pane::SreAgent && kubecortex_core::sre::AGENT_IN_PROGRESS {
+                        let y = f32::midpoint(top, ui.cursor().top());
+                        crate::sre_wip::paint_at(ui.painter(), p, ui.max_rect().right(), y);
                     }
                 }
             });

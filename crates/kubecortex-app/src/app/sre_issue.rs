@@ -245,6 +245,7 @@ fn triage_ended(result: Result<TriageReport, TriageError>, zone: crate::shell::C
             | TriageError::QuestionTooLong { .. }
             | TriageError::AutomaticOff
             | TriageError::NoAnswer
+            | TriageError::InProgress
             | TriageError::Run(_)),
         ) => Ended::Note(Note {
             ask: false,
@@ -266,6 +267,7 @@ fn ask_ended(result: Result<ExplainAnswer, TriageError>) -> Ended {
             | TriageError::QuestionTooLong { .. }
             | TriageError::AutomaticOff
             | TriageError::NoAnswer
+            | TriageError::InProgress
             | TriageError::Run(_)),
         ) => Ended::Note(Note {
             ask: true,

@@ -14,7 +14,7 @@ use std::sync::Arc;
 impl Api {
     /// Runs `job` on the background runtime. With `save`, the agent's files are written after
     /// it finishes, whatever it came to (a verdict, a kept answer, a "not triaged" reason).
-    fn triage_ctx<R: Send + 'static>(
+    fn triage_ctx<R: Send + InProgress + 'static>(
         &self,
         name: &'static str,
         save: bool,
@@ -26,6 +26,12 @@ impl Api {
         + Send
         + 'static,
     ) -> Ticket<R> {
+        if self.sre_in_progress {
+            // The SRE agent is in progress: no command runs and nothing is sent.
+            return self.spawn_ticket(tracing::info_span!("sre_triage", call = name), async move {
+                R::in_progress()
+            });
+        }
         let svc = Arc::clone(&self.sre_triage);
         let core = Arc::clone(&self.mcp.core);
         let settings = self.settings_store().settings().sre_triage;
@@ -87,8 +93,9 @@ impl Api {
     }
 
     /// The standing choice "Triage automatically" (off until the user turns it on, rule D6).
+    /// Never armed while the agent is in progress.
     pub fn sre_set_triage_automatic(&self, on: bool) {
-        self.sre_triage.set_automatic(on);
+        self.sre_triage.set_automatic(on && !self.sre_in_progress);
     }
 
     /// Why triage is or is not running, for the issues list's compact line.
@@ -120,5 +127,17 @@ impl Api {
             clock: self.clock.as_ref(),
         };
         self.sre_triage.preview(&ctx, id)
+    }
+}
+
+/// What a triage call answers while the SRE agent is in progress.
+pub(super) trait InProgress {
+    /// The answer.
+    fn in_progress() -> Self;
+}
+
+impl<T> InProgress for Result<T, TriageError> {
+    fn in_progress() -> Self {
+        Err(TriageError::InProgress)
     }
 }

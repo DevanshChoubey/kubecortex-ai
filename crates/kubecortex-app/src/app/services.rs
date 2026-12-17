@@ -30,6 +30,9 @@ pub struct Services {
     /// What runs the Path tab's checks from this computer. Without one, the real network checks
     /// (tests and headless renders pass a scripted one, rule E4: nothing is sent).
     pub live_probe: Option<Arc<dyn kubecortex_api::LiveProbe>>,
+    /// Whether the SRE agent is in progress. Without one, the release's choice
+    /// (`kubecortex_core::sre::AGENT_IN_PROGRESS`); the agent's own tests turn it on.
+    pub sre_in_progress: Option<bool>,
 }
 
 impl Services {
@@ -48,6 +51,11 @@ impl Services {
         }
         if let Some(log) = self.app_log {
             api = api.with_app_log(log);
+        }
+        // Before the agent's folder is read: a saved "Triage automatically" is armed only when
+        // the agent runs.
+        if let Some(in_progress) = self.sre_in_progress {
+            api = api.with_sre_in_progress(in_progress);
         }
         if let Some(service) = self.sre_triage {
             api = api.with_sre_triage(service);

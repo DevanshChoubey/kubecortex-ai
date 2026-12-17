@@ -92,11 +92,16 @@ impl Running {
                 by_agent: self.ai.mcp_started_by_agent.filter(|_| listening),
             },
             contexts,
+            in_progress: self.api.sre_in_progress(),
         }
     }
 
     /// Carries out what the pane asked for.
     pub(in crate::app) fn apply_sre_set(&mut self, set: SreSet) {
+        // The SRE agent is in progress: its pane is drawn disabled and nothing it asks runs.
+        if self.api.sre_in_progress() {
+            return;
+        }
         let now = self.clock.now();
         match set {
             SreSet::On(on) => self.sre_turn(on, now),

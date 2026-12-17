@@ -27,7 +27,10 @@ fn triage_now_reads_the_command_from_settings_and_keeps_the_verdict() {
     .unwrap();
     let (api, _spy) = api_over_fixture(FixtureBackend::demo());
     let store = Arc::new(SettingsStore::in_memory(Settings::default()));
-    let api = api.with_settings(Arc::clone(&store));
+    // The agent turned on (it is in progress in the release build, owner decision 2026-12-17).
+    let api = api
+        .with_sre_in_progress(false)
+        .with_settings(Arc::clone(&store));
     let mut i = issue();
     i.triage = None;
     i.explain.clear();
@@ -93,7 +96,9 @@ fn triage_now_and_explain_are_saved_to_the_agents_folder() {
     std::fs::create_dir_all(&scratch).unwrap();
     let service = crate::sre::TriageService::new(Vec::new(), None, scratch);
     let (api, _spy) = api_over_fixture(FixtureBackend::demo());
+    // The agent turned on (it is in progress in the release build, owner decision 2026-12-17).
     let api = api
+        .with_sre_in_progress(false)
         .with_settings(Arc::clone(&store))
         .with_sre_triage(Arc::new(service))
         .with_sre_dir(&store_dir);

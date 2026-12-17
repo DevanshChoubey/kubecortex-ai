@@ -128,6 +128,7 @@ fn services(auth: Option<Vec<FixtureSignIn>>) -> Services {
         sre_dir: None,
         history_dir: None,
         live_probe: None,
+        sre_in_progress: None,
     }
 }
 

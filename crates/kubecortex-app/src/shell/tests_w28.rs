@@ -199,11 +199,20 @@ fn sidebar_has_no_twin_item() {
     assert!(h.state().events.is_empty(), "{:?}", h.state().events);
 }
 
+/// A rig with the SRE agent turned on: it is in progress in the release build (owner decision
+/// 2026-12-17), and this test keeps its link's behaviour covered.
+fn agent_on(mut rig: Rig) -> Rig {
+    rig.shell.set_sre_in_progress(false);
+    rig
+}
+
 // derived: mock NOTES nav table + docs/plans/wave-34.md: "SRE agent" sits under Go to in the
 // sidebar with the count of issues that need attention, and an amber dot when the agent is paused
 // or triage cannot run, in both layouts; it is not a cluster link, so it is drawn with no context
 // open too. The mock's `renderNav` override inserts it right after `.nav-find` (Go to), before the
 // first group. The count's words are what the app hands in (`NavCount`), here a scripted one.
+// Since 2026-12-17 run with the agent turned on (`agent_on`); the in-progress row has its own test
+// below.
 #[test]
 fn the_sre_agent_link_sits_under_go_to_in_both_layouts_with_or_without_a_context() {
     let count = chrome::NavCount {
@@ -217,10 +226,10 @@ fn the_sre_agent_link_sits_under_go_to_in_both_layouts_with_or_without_a_context
         settings_open: false,
         counts: vec![(NavItem::SreAgent, count)],
     };
-    let mut h = harness(Rig {
+    let mut h = harness(agent_on(Rig {
         frame: frame.clone(),
         ..Rig::new()
-    });
+    }));
     let go = rect(&h, "Go to");
     let sre = rect(&h, "SRE agent");
     let overview = rect(&h, "Overview");
@@ -238,13 +247,56 @@ fn the_sre_agent_link_sits_under_go_to_in_both_layouts_with_or_without_a_context
     assert!(h.state().shell.sidebar_icons());
     let icon = rect(&h, "SRE agent");
     assert!(icon.right() <= 60.0, "{icon:?} is not in the icon column");
-    let h = harness(Rig {
+    let h = harness(agent_on(Rig {
         frame,
         ..no_context(Platform::Linux)
-    });
+    }));
     let go = rect(&h, "Go to");
     let sre = rect(&h, "SRE agent");
     assert!(go.bottom() <= sre.top(), "{go:?} then {sre:?}");
+}
+
+// derived: owner decision 2026-12-17 (answer 1, option A; answer 4, no tag on the rail) and the
+// mock NOTES "Assistant in progress" table rows 1 and 2: while the agent is in progress its
+// sidebar entry stays in its place under Go to, greyed, with the "In progress" tag in place of
+// its count; a click does nothing. In the icon layout it is drawn with no tag.
+#[test]
+fn in_progress_the_sre_agent_entry_is_tagged_and_opens_nothing() {
+    let count = chrome::NavCount {
+        total: None,
+        bad: 3,
+        total_of: String::new(),
+        bad_of: "issues need attention".to_owned(),
+        warn: None,
+    };
+    let mut h = harness(Rig {
+        frame: chrome::Frame {
+            settings_open: false,
+            counts: vec![(NavItem::SreAgent, count)],
+        },
+        ..Rig::new()
+    });
+    assert!(h.state().shell.sre_in_progress(), "the release default");
+    let go = rect(&h, "Go to");
+    let sre = rect(&h, "SRE agent, In progress");
+    let overview = rect(&h, "Overview");
+    assert!(go.bottom() <= sre.top(), "{go:?} then {sre:?}");
+    assert!(sre.bottom() <= overview.top(), "{sre:?} then {overview:?}");
+    assert!(
+        h.query_by_label("3 issues need attention").is_none(),
+        "no count"
+    );
+    h.get_by_label("SRE agent, In progress").click();
+    h.key_press(egui::Key::W);
+    h.run_steps(2);
+    assert!(h.state().events.is_empty(), "{:?}", h.state().events);
+    h.state_mut().shell.go(NavItem::SreAgent);
+    h.run_steps(2);
+    assert_ne!(h.state().shell.current(), NavItem::SreAgent);
+    h.state_mut().shell.tab_key(TabKey::ToggleSidebar, 0.0);
+    h.run();
+    let icon = rect(&h, "SRE agent, In progress");
+    assert!(icon.right() <= 60.0, "{icon:?} is not in the icon column");
 }
 
 // derived: Wave 28 mock (`.nav-foot`): Settings (gear and label) at the left and Theme (icon only)

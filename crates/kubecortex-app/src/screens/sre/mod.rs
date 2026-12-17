@@ -40,6 +40,8 @@ pub(crate) struct SreView {
     pub(crate) issues: Vec<Issue>,
     /// What the open issue's pane needs beyond the issue, when one is open.
     pub(crate) open: Option<IssueExtra>,
+    /// The agent is in progress (`Api::sre_in_progress`): the page says so and nothing else.
+    pub(crate) in_progress: bool,
 }
 
 /// What the app reads for the open issue (slice B): the brief, the mute rule, the MCP server's

@@ -20,7 +20,12 @@ pub(super) const BINDINGS: &[Binding] = &[
         Key::W,
         Action::Go(NavItem::SreAgent),
         "W",
-        "SRE agent",
+        // While the agent is in progress `W` does nothing, and the overlay says why.
+        if kubecortex_core::sre::AGENT_IN_PROGRESS {
+            "SRE agent (In progress)"
+        } else {
+            "SRE agent"
+        },
     ),
     Binding::new(
         Scope::Sre,

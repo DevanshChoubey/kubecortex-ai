@@ -71,6 +71,9 @@ pub enum TriageError {
     /// The command ran and printed nothing to keep.
     #[error("the command printed no answer")]
     NoAnswer,
+    /// The SRE agent is in progress and does not run in this release.
+    #[error("the SRE agent is in progress and is not part of this release")]
+    InProgress,
     /// The command could not give an answer.
     #[error(transparent)]
     Run(#[from] RunFailure),
@@ -81,6 +84,7 @@ impl From<BookError> for TriageError {
         match e {
             BookError::NotFound { id } | BookError::NotSent { id } => Self::NotFound { id },
             BookError::NotOpen { id } => Self::NotOpen { id },
+            BookError::InProgress => Self::InProgress,
         }
     }
 }

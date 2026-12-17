@@ -80,6 +80,44 @@ pub(super) fn nav_row(
     menu::screen(&response, item)
 }
 
+/// The SRE agent's row while it is in progress: its icon and name, dimmed, and the "In progress"
+/// tag (none in the icon layout, as on the rail); it opens nothing.
+pub(super) fn in_progress_row(
+    ui: &mut Ui,
+    theme: &crate::theme::Theme,
+    item: NavItem,
+    compact: bool,
+) {
+    let p = &theme.palette;
+    let size = Vec2::new(ui.available_width(), ROW_HEIGHT);
+    let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+    let name = format!("{}, {}", item.title(), crate::sre_wip::TAG);
+    response.widget_info(|| WidgetInfo::labeled(WidgetType::Label, false, &name));
+    if ui.is_rect_visible(rect) {
+        let painter = ui.painter();
+        let at = if compact {
+            (rect.center(), Align2::CENTER_CENTER)
+        } else {
+            (
+                rect.left_center() + Vec2::new(10.0, 0.0),
+                Align2::LEFT_CENTER,
+            )
+        };
+        painter.text(at.0, at.1, item.icon(), FontId::proportional(16.0), p.ink_3);
+        if !compact {
+            painter.text(
+                rect.left_center() + Vec2::new(35.0, 0.0),
+                Align2::LEFT_CENTER,
+                item.title(),
+                FontId::proportional(13.0),
+                p.ink_3,
+            );
+            crate::sre_wip::paint(painter, p, rect.right_center() - Vec2::new(8.0, 0.0));
+        }
+    }
+    response.on_hover_text(crate::sre_wip::IN_PROGRESS_WORDS);
+}
+
 /// The row's background, icon and (in the full layout) name.
 fn paint_row(painter: &Painter, p: &Palette, rect: Rect, item: NavItem, current: bool, hot: bool) {
     let compact = rect.width() < 100.0;
