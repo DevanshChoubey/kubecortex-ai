@@ -233,8 +233,10 @@ jobs:
         run: |
           set -euo pipefail
           version="${TAG#v}"
-          prerelease=()
-          case "$version" in 0.*) prerelease=(--prerelease) ;; esac
+          # A tag with a pre-release part (v0.3.0-rc.1) is a pre-release. Any other tag,
+          # 0.x included, becomes the latest release, which the update check reads.
+          prerelease=(--latest)
+          case "$version" in *-*) prerelease=(--prerelease --latest=false) ;; esac
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber
           else
