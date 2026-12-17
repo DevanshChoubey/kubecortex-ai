@@ -132,8 +132,7 @@ fn figures(ui: &mut Ui, theme: &Theme, zone: ClockZone, snapshot: &Snapshot<Capa
         UsageSource::MetricsServer => String::new(),
         UsageSource::Prometheus { .. } => format!(", {nodes}"),
     };
-    ui.horizontal_top(|ui| {
-        ui.spacing_mut().item_spacing.x = 22.0;
+    let both = |ui: &mut Ui| {
         gauge(
             ui,
             p,
@@ -156,7 +155,23 @@ fn figures(ui: &mut Ui, theme: &Theme, zone: ClockZone, snapshot: &Snapshot<Capa
                 gib(c.memory_allocatable_bytes)
             ),
         );
-    });
+    };
+    match &c.source {
+        UsageSource::MetricsServer => {
+            ui.horizontal_top(|ui| {
+                ui.spacing_mut().item_spacing.x = 22.0;
+                both(ui);
+            });
+        }
+        // The longer captions ("..., 3 nodes") do not fit side by side: one ring under the
+        // other, as the mock draws them (`a01-overview-prom.png`).
+        UsageSource::Prometheus { .. } => {
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 14.0;
+                both(ui);
+            });
+        }
+    }
     ui.add_space(14.0);
     source_notes(ui, p, zone, c, &nodes);
     if matches!(c.source, UsageSource::MetricsServer) && !c.excluded.is_empty() {
