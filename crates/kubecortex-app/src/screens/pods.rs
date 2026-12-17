@@ -76,8 +76,9 @@ const COLUMNS: [Column; 10] = [
     column("Status", Some(158.0), false, false),
     column("Ready", Some(64.0), true, false),
     column("Restarts", Some(80.0), true, false),
-    column("CPU", Some(64.0), true, true),
-    column("Memory", Some(80.0), true, true),
+    // Wide enough for "not measured" (no series from the metrics source, W42).
+    column("CPU", Some(108.0), true, true),
+    column("Memory", Some(108.0), true, true),
     column("Node", Some(108.0), false, true),
     column("Age", Some(60.0), true, true),
 ];

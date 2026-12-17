@@ -209,10 +209,13 @@ impl Api {
         self.sre_saver().save();
     }
 
-    fn sre_change<R>(&self, f: impl FnOnce(&mut AgentState) -> R) -> R {
-        let out = f(&mut locked(&self.sre_agent.state));
+    fn sre_change(&self, f: impl FnOnce(&mut AgentState)) {
+        // While the agent is in progress its state and `sre-agent.json` are left as they are.
+        if self.sre_in_progress {
+            return;
+        }
+        f(&mut locked(&self.sre_agent.state));
         self.sre_save();
-        out
     }
 
     /// The agent's state for the status line, the sidebar and Settings. While the agent is in
@@ -246,9 +249,6 @@ impl Api {
 
     /// Switches the agent on or off. Off also clears a pause.
     pub fn sre_set_on(&self, on: bool) {
-        if self.sre_in_progress {
-            return;
-        }
         self.sre_change(|s| {
             s.running = on;
             if !on {

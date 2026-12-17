@@ -128,7 +128,7 @@ pub(super) fn show(
             muted(
                 ui,
                 theme,
-                "The SRE agent is being built and is not part of this release. Nothing here runs.",
+                "The SRE agent is being built and is not part of this release. Its settings are shown as they will be; none can be changed yet.",
             );
         });
         let mut ignored = Vec::new();

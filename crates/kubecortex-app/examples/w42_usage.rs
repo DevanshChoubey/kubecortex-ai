@@ -170,6 +170,13 @@ fn in_progress(dir: &Path) -> Result<()> {
     save(&mut h, dir, "d07-palette")?;
     h.key_press(egui::Key::Escape);
     h.run_steps(3);
+    h.key_press(egui::Key::Questionmark);
+    wait_for(&mut h, "the keyboard map", |h| {
+        has(h, "SRE agent (In progress)")
+    })?;
+    save(&mut h, dir, "d08-keymap")?;
+    h.key_press(egui::Key::Escape);
+    h.run_steps(3);
     go(&mut h, "Settings")?;
     wait_for(&mut h, "Settings", |h| has(h, "Appearance"))?;
     go(&mut h, "SRE agent")?;

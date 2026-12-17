@@ -105,7 +105,7 @@ fn settings_says_so_in_one_line_and_its_controls_change_nothing() {
     });
     assert!(shown(
         &h,
-        "The SRE agent is being built and is not part of this release. Nothing here runs."
+        "The SRE agent is being built and is not part of this release. Its settings are shown as they will be; none can be changed yet."
     ));
     press_level(&mut h, "Runs while the app is open.", "On");
     frames(&mut h, 3);

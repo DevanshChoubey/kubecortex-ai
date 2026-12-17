@@ -134,7 +134,14 @@ fn a_saved_running_agent_stays_off_and_its_file_is_kept() {
         wait_ticket(api.sre_triage_due()),
         Err(TriageError::InProgress)
     ));
+    // Nothing the user can reach changes the saved state while the agent is in progress.
+    let staging = ContextId("staging-eu".to_owned());
     api.sre_set_on(false);
+    api.sre_set_triage_auto(false);
+    api.sre_set_watched(&staging, false);
+    api.sre_set_watched(&ContextId("kind-dev".to_owned()), true);
+    api.sre_pause();
+    api.sre_resume();
     drop(api);
     assert_eq!(
         std::fs::read(dir.path().join("sre-agent.json")).unwrap(),
