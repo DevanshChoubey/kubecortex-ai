@@ -318,16 +318,18 @@ impl Running {
         if self.confirm.mcp_open().is_some_and(of_client) {
             self.confirm.close_mcp(&self.api);
         }
-        if self
+        let reviewing = self
             .ai
             .review
             .as_ref()
-            .is_some_and(|(id, _)| of_client(*id))
-        {
-            self.ai.review = None;
-        }
+            .is_some_and(|(id, _)| of_client(*id));
         match self.api.mcp_revoke_client(client) {
             Ok(revoked) => {
+                // Only once its proposals expired: a review dropped while its proposal is open
+                // would leave it in review with no dialog.
+                if reviewing {
+                    self.ai.review = None;
+                }
                 if self.ai.shown.as_ref().is_some_and(|t| t.client == client) {
                     self.ai.shown = None;
                 }

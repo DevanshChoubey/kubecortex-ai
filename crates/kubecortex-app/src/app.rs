@@ -797,6 +797,9 @@ mod tests_w24;
 #[cfg(test)]
 mod tests_w26;
 #[cfg(test)]
+#[cfg(unix)]
+mod tests_w26_close;
+#[cfg(test)]
 mod tests_w27;
 #[cfg(test)]
 mod tests_w28;
