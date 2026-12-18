@@ -72,6 +72,8 @@ pub(super) struct Wave5Calls {
     pub(super) port_forwards: AtomicUsize,
     /// Action dry runs (`prepare`), counted for the A11 tests.
     pub(super) prepares: AtomicUsize,
+    /// While a test holds this for writing, `prepare` does not answer: a slow cluster.
+    pub(super) prepare_hold: Arc<tokio::sync::RwLock<()>>,
     /// The pod port the last `port_forward` was asked for.
     pub(super) last_forward_port: AtomicUsize,
 }
@@ -207,7 +209,12 @@ impl ClusterBackend for Spy {
         target: &ObjectRef,
     ) -> BoxFuture<Result<(String, DryRun), QueryError>> {
         self.wave5.prepares.fetch_add(1, Ordering::SeqCst);
-        self.inner.prepare(action, target)
+        let hold = Arc::clone(&self.wave5.prepare_hold);
+        let answer = self.inner.prepare(action, target);
+        Box::pin(async move {
+            let _free = hold.read().await;
+            answer.await
+        })
     }
 
     fn execute(

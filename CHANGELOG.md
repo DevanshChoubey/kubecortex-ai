@@ -10,6 +10,8 @@ wave plans in `docs/plans/`.
 
 - Releases are published as the latest release, so the update check finds them. Only tags with a
   pre-release part, such as `v0.3.0-rc.1`, are marked as pre-releases.
+- An MCP client reads `in_review` for its proposal only once the confirmation dialog can open. While the
+  cluster is still being read it reads `pending`, and a proposal that closes in that time is not offered.
 
 ## 0.2.0 — 2026-12-17
 

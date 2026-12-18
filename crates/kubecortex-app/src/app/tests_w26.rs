@@ -588,7 +588,7 @@ impl Client {
         client
     }
 
-    fn send(&mut self, line: &str) {
+    pub(super) fn send(&mut self, line: &str) {
         use std::io::Write;
         writeln!(self.stream, "{line}").unwrap();
     }

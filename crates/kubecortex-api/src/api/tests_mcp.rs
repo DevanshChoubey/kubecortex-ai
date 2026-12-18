@@ -263,6 +263,45 @@ fn a_proposal_writes_nothing_until_the_user_confirms_in_the_app() {
 }
 
 #[test]
+fn a_proposal_is_in_review_only_once_its_plan_is_ready() {
+    // derived: `McpProposalState::InReview` is "the confirmation dialog is showing"; there is no
+    // dialog while the cluster is still being read, so the client reads "pending" until then.
+    let (api, spy) = api_with_client();
+    api.mcp_set_exposed(&staging(), true);
+    let mut pipe = Pipe::initialized(&api);
+    let id = ProposalId(delete_pod(&mut pipe, 2)["proposal"].as_u64().unwrap());
+    let held = Arc::clone(&spy.wave5.prepare_hold)
+        .try_write_owned()
+        .unwrap();
+    let review = api.review_mcp_proposal(id, &staging());
+    let (reading, _) = pipe.tool(3, "proposal_status", &json!({"proposal": id.0}));
+    assert_eq!(reading["status"], "pending", "no dialog is showing yet");
+    drop(held);
+    assert!(matches!(wait_ticket(review), McpReview::Ready(_)));
+    let (ready, _) = pipe.tool(4, "proposal_status", &json!({"proposal": id.0}));
+    assert_eq!(ready["status"], "in_review");
+}
+
+#[test]
+fn a_proposal_declined_while_the_cluster_is_read_is_not_offered() {
+    // derived: rule A10: only an open proposal may be confirmed, so one that closed while its
+    // plan was being prepared opens no dialog and keeps the answer it got.
+    let (api, spy) = api_with_client();
+    api.mcp_set_exposed(&staging(), true);
+    let mut pipe = Pipe::initialized(&api);
+    let id = ProposalId(delete_pod(&mut pipe, 2)["proposal"].as_u64().unwrap());
+    let held = Arc::clone(&spy.wave5.prepare_hold)
+        .try_write_owned()
+        .unwrap();
+    let review = api.review_mcp_proposal(id, &staging());
+    assert!(api.decline_mcp_proposal(id, "no"));
+    drop(held);
+    assert!(matches!(wait_ticket(review), McpReview::Refused { .. }));
+    let (after, _) = pipe.tool(3, "proposal_status", &json!({"proposal": id.0}));
+    assert_eq!(after["status"], "declined");
+}
+
+#[test]
 fn the_app_confirms_an_action_proposal_and_the_client_reads_confirmed() {
     // derived: rules A4 and A10: confirm_mcp_action is the app's confirm for an Action plan; it
     // runs the change once, answers the action's own outcome to the dialog, and the client

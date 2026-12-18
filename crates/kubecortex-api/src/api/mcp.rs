@@ -545,7 +545,6 @@ fn review_checks(
         registry.make_draft(proposal);
         return Err(refused(kubecortex_core::PRODUCTION_IS_PR_ONLY));
     }
-    registry.set_state(proposal, McpProposalState::InReview);
     Ok((
         entry.proposal.change,
         entry.proposal.client,
@@ -555,7 +554,8 @@ fn review_checks(
 
 impl Api {
     /// Opens an MCP proposal for confirmation: the same plan a click makes, with the client as
-    /// its origin (rule A10). `current` is the context open in the app. Nothing runs here.
+    /// its origin (rule A10). `current` is the context open in the app. Nothing runs here. The
+    /// proposal is in review once its plan is ready; while the cluster is read it stays pending.
     pub fn review_mcp_proposal(
         &self,
         proposal: ProposalId,
@@ -597,8 +597,17 @@ impl Api {
                     reason: format!("not offered for confirmation: {reason}"),
                 };
                 locked(&core.registry).set_state(proposal, expired);
+                return review;
             }
-            review
+            let mut registry = locked(&core.registry);
+            if registry.set_state(proposal, McpProposalState::InReview) {
+                return review;
+            }
+            // It closed while its plan was being prepared; its own state says why.
+            let state = registry
+                .get(proposal)
+                .map_or("gone", |e| e.proposal.state.label());
+            refused(&format!("it is {state} and can no longer be confirmed"))
         })
     }
 
