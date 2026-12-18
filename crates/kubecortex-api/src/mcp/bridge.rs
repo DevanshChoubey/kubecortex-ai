@@ -57,6 +57,7 @@ pub enum BridgeError {
     Unsupported,
 }
 
+#[cfg(unix)]
 fn io(e: &std::io::Error) -> BridgeError {
     BridgeError::Io(e.kind().to_string())
 }
