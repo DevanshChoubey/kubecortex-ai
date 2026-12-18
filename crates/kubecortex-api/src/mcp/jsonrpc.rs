@@ -21,6 +21,8 @@ pub(crate) const NOT_INITIALIZED: i64 = -32002;
 /// Server error: the user ended the connection with a reason (a revoked token), sent with a
 /// null id just before it closes.
 pub(crate) const DISCONNECTED: i64 = -32003;
+/// The message of the error a connection without a valid token gets. The bridge reads it.
+pub(crate) const NOT_AUTHORIZED: &str = "not authorized";
 
 /// One valid call.
 #[derive(Debug, Clone, PartialEq)]

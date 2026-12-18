@@ -145,7 +145,7 @@ async fn hello<W: AsyncWrite + Unpin>(
     lines: &mut mpsc::Receiver<Line>,
     write: &mut W,
 ) -> Option<McpClientId> {
-    let refuse = jsonrpc::error(&Value::Null, INVALID_REQUEST, "not authorized");
+    let refuse = jsonrpc::error(&Value::Null, INVALID_REQUEST, jsonrpc::NOT_AUTHORIZED);
     let Ok(Some(Line::Text(text))) = tokio::time::timeout(HELLO_TIMEOUT, lines.recv()).await else {
         let _sent = send(write, &refuse).await;
         return None;
