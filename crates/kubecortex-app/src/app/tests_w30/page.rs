@@ -51,6 +51,9 @@ fn everything_shows_the_replicaset_and_pods_and_names_the_refused_jobs() {
     // 2026-12-07: no banners, no raw HTTP text in the main view): the refusal is one compact
     // line, "(refused)", and the server's words are behind a click, not in the line.
     let mut h = checkout(FixtureBackend::demo_with_owned());
+    // The graph draws the pods once they are read. Until then the page still moves, and a click
+    // on Table could land beside it.
+    wait_for(&mut h, "checkout-api-7d9f8c6b5-9wq4m");
     click(&mut h, "Table");
     wait_for(&mut h, "checkout-api-7d9f8c6b5-9wq4m");
     assert!(shown(&h, "checkout-api-7d9f8c6b5-2xkqp"), "the Running pod");
