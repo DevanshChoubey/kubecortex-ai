@@ -6,6 +6,10 @@ wave plans in `docs/plans/`.
 
 ## [Unreleased]
 
+## 0.2.1 — 2026-12-19
+
+Fixes for AI clients that connect over MCP, and for the update check.
+
 ### App
 
 - Releases are published as the latest release, so the update check finds them. Only tags with a

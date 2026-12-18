@@ -2681,7 +2681,7 @@ dependencies = [
 
 [[package]]
 name = "kubecortex-agent-cli"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "log",
  "serde",
@@ -2692,7 +2692,7 @@ dependencies = [
 
 [[package]]
 name = "kubecortex-api"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "base64 0.23.1",
  "flate2",
@@ -2723,7 +2723,7 @@ dependencies = [
 
 [[package]]
 name = "kubecortex-app"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "dirs",
@@ -2743,7 +2743,7 @@ dependencies = [
 
 [[package]]
 name = "kubecortex-capability"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "aho-corasick",
  "jiff 1.0.3",
@@ -2757,7 +2757,7 @@ dependencies = [
 
 [[package]]
 name = "kubecortex-capability-mcp"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "async-trait",
  "axum",
@@ -2777,7 +2777,7 @@ dependencies = [
 
 [[package]]
 name = "kubecortex-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "jiff 1.0.3",
  "proptest",
@@ -2789,7 +2789,7 @@ dependencies = [
 
 [[package]]
 name = "kubecortex-kube"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -2826,7 +2826,7 @@ dependencies = [
 
 [[package]]
 name = "kubecortex-plugin-host"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "base64 0.22.1",
  "kubecortex-capability",
@@ -2853,7 +2853,7 @@ dependencies = [
 
 [[package]]
 name = "kubecortex-registry"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -2888,7 +2888,7 @@ dependencies = [
 
 [[package]]
 name = "kubecortex-sidecar-protocol"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "kubecortex-sidecar-protocol",
  "regex",
@@ -2899,7 +2899,7 @@ dependencies = [
 
 [[package]]
 name = "kubecortex-streams"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "jiff 1.0.3",
  "kubecortex-kube",
