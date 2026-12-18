@@ -16,7 +16,8 @@ kubecortex-api only. The kubecortex-app screens follow the mock (`design/mock`, 
   `Unsupported`.
 - **Bridge.** `kubecortex-mcp-bridge --socket PATH [--token-file PATH]` copies stdio to the socket.
   The token comes from `KUBECORTEX_MCP_TOKEN` or a 0600 file. It is never taken from the command
-  line, where other users can see it in the process list.
+  line, where other users can see it in the process list. It exits with a failure and says why on
+  stderr when the server is not running, the token is refused or the user ends the session.
 - **Hello.** The first line on a connection is
   `{"lens_mcp_hello":1,"token":"..."}` (this design, not MCP). A wrong token gets one error
   with id null and the connection closes. All registered tokens are compared in constant
