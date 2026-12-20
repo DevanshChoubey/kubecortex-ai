@@ -935,7 +935,7 @@ mod tests {
                 "k8s.listDeployments", {"capability": "k8s.streamLogs", "namespaces": ["web"]}],
             "capabilities": [
                 {"name": "latest", "title": "Latest release", "target": "network.http",
-                 "arguments": {"url": "https://api.github.com", "path": "/repos/DevanshChoubey/lensAI/releases/latest"},
+                 "arguments": {"url": "https://api.github.com", "path": "/repos/DevanshChoubey/kubecortex-ai/releases/latest"},
                  "inputs": []},
                 {"name": "deployments", "title": "Deployments", "target": "k8s.listDeployments",
                  "arguments": {}, "inputs": ["context", "namespace"]},
@@ -1486,7 +1486,7 @@ mod tests {
             "lensaiApiVersion": "^0.4", "kind": "declarative",
             "permissions": [{"capability": "network.http", "hosts": ["api.github.com"]}],
             "capabilities": [{"name": "latest", "title": "Latest release", "target": "network.http",
-                "arguments": {"url": "https://api.github.com", "path": "/repos/DevanshChoubey/lensAI/releases/latest"},
+                "arguments": {"url": "https://api.github.com", "path": "/repos/DevanshChoubey/kubecortex-ai/releases/latest"},
                 "inputs": []}],
             "contributions": {"pages": [], "detailTabs": [], "detailLinks": []}
         })
@@ -1533,7 +1533,7 @@ mod tests {
             "lensaiApiVersion": "^0.4", "kind": "declarative",
             "permissions": [{"capability": "network.http", "hosts": ["api.github.com"]}],
             "capabilities": [{"name": "latest", "title": "Latest release", "target": "network.http",
-                "arguments": {"url": "https://api.github.com", "path": "/repos/DevanshChoubey/lensAI/releases/latest"},
+                "arguments": {"url": "https://api.github.com", "path": "/repos/DevanshChoubey/kubecortex-ai/releases/latest"},
                 "inputs": []}],
             "contributions": {"pages": [], "detailTabs": [], "detailLinks": []}
         })

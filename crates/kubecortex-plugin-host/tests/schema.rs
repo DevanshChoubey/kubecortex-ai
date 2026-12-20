@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 /// The published URL a manifest written for `version`'s line names in `$schema`.
 fn schema_url_for(version: &semver::Version) -> String {
     format!(
-        "https://raw.githubusercontent.com/DevanshChoubey/lensAI/main/testdata/backend/schemas/extension-manifest.v{}.{}.json",
+        "https://raw.githubusercontent.com/DevanshChoubey/kubecortex-ai/main/testdata/backend/schemas/extension-manifest.v{}.{}.json",
         version.major, version.minor
     )
 }

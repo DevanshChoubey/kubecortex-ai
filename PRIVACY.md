@@ -23,7 +23,7 @@ KubeCortex AI uses the network only for the following, and only when you cause i
   system's keychain). The Offline switch stops it.
 - **The update check, if you turn it on.** It is off by default. With Settings > Updates set to
   Weekly, once a week (and once when you turn it on) KubeCortex AI asks GitHub for the latest
-  release of this project, at `api.github.com/repos/DevanshChoubey/lensAI/releases/latest`. The
+  release of this project, at `api.github.com/repos/DevanshChoubey/kubecortex-ai/releases/latest`. The
   request is a plain read: it carries no version, machine or cluster detail, and nothing is
   downloaded. A newer version is shown with a link. The Offline switch stops it. GitHub handles
   the request under its own privacy policy.
@@ -46,5 +46,5 @@ system's keychain. Nothing is uploaded.
 
 ## Contact
 
-Ask about privacy in a [GitHub issue](https://github.com/DevanshChoubey/lensAI/issues), or report a
+Ask about privacy in a [GitHub issue](https://github.com/DevanshChoubey/kubecortex-ai/issues), or report a
 security problem privately as described in [SECURITY.md](SECURITY.md).

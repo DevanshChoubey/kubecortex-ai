@@ -6,6 +6,9 @@ wave plans in `docs/plans/`.
 
 ## [Unreleased]
 
+- The repository is now `DevanshChoubey/kubecortex-ai`. Links to `DevanshChoubey/lensAI` still redirect, so the
+  update check in 0.2.1 and earlier keeps working.
+
 ## 0.2.1 — 2026-12-19
 
 Fixes for AI clients that connect over MCP, and for the update check.

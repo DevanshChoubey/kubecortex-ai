@@ -65,7 +65,7 @@ fn a_check_answers_and_records_when_it_ran() {
     let rig = rig(vec![answer(
         "200 OK",
         "",
-        r#"{"tag_name":"v9.9.9","html_url":"https://github.com/DevanshChoubey/lensAI/releases/tag/v9.9.9"}"#,
+        r#"{"tag_name":"v9.9.9","html_url":"https://github.com/DevanshChoubey/kubecortex-ai/releases/tag/v9.9.9"}"#,
     )]);
     assert_eq!(
         rig.api.settings_store().settings().update_last_checked,

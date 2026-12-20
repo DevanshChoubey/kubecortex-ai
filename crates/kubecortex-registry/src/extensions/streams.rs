@@ -1266,7 +1266,7 @@ mod tests {
             "lensaiApiVersion": "^0.4", "kind": "declarative",
             "permissions": [{"capability": "network.http", "hosts": ["api.github.com"]}],
             "capabilities": [{"name": "latest", "title": "Latest release", "target": "network.http",
-                "arguments": {"url": "https://api.github.com", "path": "/repos/DevanshChoubey/lensAI/releases/latest"},
+                "arguments": {"url": "https://api.github.com", "path": "/repos/DevanshChoubey/kubecortex-ai/releases/latest"},
                 "inputs": []}],
             "contributions": {"pages": [], "detailTabs": [], "detailLinks": []}
         });

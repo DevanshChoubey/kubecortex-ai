@@ -21,7 +21,7 @@ fn release(tag: &str, url: &str) -> String {
     )
 }
 
-const LATEST: &str = "/repos/DevanshChoubey/lensAI/releases/latest";
+const LATEST: &str = "/repos/DevanshChoubey/kubecortex-ai/releases/latest";
 
 #[tokio::test]
 async fn a_newer_release_is_reported_with_its_page_and_nothing_identifying_is_sent() {

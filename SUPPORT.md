@@ -8,8 +8,8 @@ engine, and what is planned.
 
 | You want to | Go to |
 | :--- | :--- |
-| Report a bug: a crash, a wrong or stale status, a screen that does not work, a build or install failure | [Open a bug report](https://github.com/DevanshChoubey/lensAI/issues/new?template=bug.yml) |
-| Ask for a feature or a change of behaviour | [Open a feature request](https://github.com/DevanshChoubey/lensAI/issues/new?template=feature.yml) |
+| Report a bug: a crash, a wrong or stale status, a screen that does not work, a build or install failure | [Open a bug report](https://github.com/DevanshChoubey/kubecortex-ai/issues/new?template=bug.yml) |
+| Ask for a feature or a change of behaviour | [Open a feature request](https://github.com/DevanshChoubey/kubecortex-ai/issues/new?template=feature.yml) |
 | Ask a question about using KubeCortex AI | Open a feature request and start the title with "Question:". Discussions are not enabled on this repository |
 | Report a security vulnerability | Use private vulnerability reporting, as described in [SECURITY.md](SECURITY.md). Do not open a public issue |
 | Contribute a change | [CONTRIBUTING.md](CONTRIBUTING.md) |

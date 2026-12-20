@@ -19,7 +19,7 @@ covered in [SUPPORT.md](SUPPORT.md), and decisions in [GOVERNANCE.md](GOVERNANCE
 3. Clone the repository and run the app on fictional clusters:
 
    ```bash
-   git clone https://github.com/DevanshChoubey/lensAI
+   git clone https://github.com/DevanshChoubey/kubecortex-ai
    cd lensAI
    cargo run -p kubecortex-app -- --demo
    ```

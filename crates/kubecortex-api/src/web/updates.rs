@@ -9,11 +9,11 @@ use serde_json::Value;
 /// Where the latest release is read: the repository's releases (`repository` in `Cargo.toml`,
 /// and the README's releases page).
 pub const RELEASE_FEED_URL: &str =
-    "https://api.github.com/repos/DevanshChoubey/lensAI/releases/latest";
+    "https://api.github.com/repos/DevanshChoubey/kubecortex-ai/releases/latest";
 
 /// The releases page, shown as the link when the feed's own link is not a page of this
 /// repository.
-pub const RELEASES_PAGE: &str = "https://github.com/DevanshChoubey/lensAI/releases";
+pub const RELEASES_PAGE: &str = "https://github.com/DevanshChoubey/kubecortex-ai/releases";
 
 /// What a check found.
 #[derive(Debug, Clone, PartialEq, Eq)]
