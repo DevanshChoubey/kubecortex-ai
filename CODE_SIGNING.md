@@ -11,7 +11,7 @@ Every release, signed or not, carries a `SHA256SUMS` file and build provenance a
 you can check that a file was built from this repository by its release workflow:
 
 ```bash
-gh attestation verify <file> --repo DevanshChoubey/lensAI
+gh attestation verify <file> --repo DevanshChoubey/kubecortex-ai
 ```
 
 When signing starts, this section will carry the line "Free code signing provided by

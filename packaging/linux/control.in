@@ -6,7 +6,7 @@ Architecture: @ARCH@
 Maintainer: KubeCortex AI contributors <kubecortex@users.noreply.github.com>
 Installed-Size: @SIZE_KB@
 Depends: libc6, libgcc-s1, libxkbcommon0, libwayland-client0, libx11-6, libvulkan1 | libgl1
-Homepage: https://github.com/DevanshChoubey/lensAI
+Homepage: https://github.com/DevanshChoubey/kubecortex-ai
 Description: Desktop app for Kubernetes clusters
  KubeCortex AI is a local desktop app for seeing and operating Kubernetes clusters
  from your kubeconfig. The kubecortex program is the desktop app; kubecortex-mcp-bridge

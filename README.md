@@ -1,6 +1,6 @@
 # KubeCortex AI
 
-[![ci](https://github.com/DevanshChoubey/lensAI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DevanshChoubey/lensAI/actions/workflows/ci.yml)
+[![ci](https://github.com/DevanshChoubey/kubecortex-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DevanshChoubey/kubecortex-ai/actions/workflows/ci.yml)
 [![licence: AGPL-3.0-or-later](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue.svg)](LICENSING.md)
 [![DCO: signed-off](https://img.shields.io/badge/DCO-signed--off-brightgreen.svg)](CONTRIBUTING.md#licensing-and-sign-off)
 [![rust 1.100](https://img.shields.io/badge/rust-1.100-orange.svg)](rust-toolchain.toml)
@@ -24,7 +24,7 @@ The name is a working name and may change (see [NOTICE](NOTICE)). It was called 
 ## Status
 
 **Pre-1.0. Not ready for everyday use.** Tagged releases, with installers, are on the
-[releases page](https://github.com/DevanshChoubey/lensAI/releases); see [Install and build](#install-and-build).
+[releases page](https://github.com/DevanshChoubey/kubecortex-ai/releases); see [Install and build](#install-and-build).
 
 "Checked on kind" means the `kubecortex-api` calls behind a screen were run against a throwaway local
 kind cluster (Kubernetes 1.30) by the suite in `e2e/`. Nothing has been verified on a managed
@@ -81,10 +81,10 @@ All data in the mock and in the fixtures is fictional.
 ## Install and build
 
 Installers and archives for each release are on the
-[releases page](https://github.com/DevanshChoubey/lensAI/releases): a Windows installer and zip,
+[releases page](https://github.com/DevanshChoubey/kubecortex-ai/releases): a Windows installer and zip,
 macOS disk images, Debian packages and Linux tarballs. Each file comes with `SHA256SUMS` and a build
 attestation you can check with
-`gh attestation verify <file> --repo DevanshChoubey/lensAI`.
+`gh attestation verify <file> --repo DevanshChoubey/kubecortex-ai`.
 
 **Code signing policy:** Windows builds are not code-signed yet, so SmartScreen warns on the first
 run, and macOS builds are only ad-hoc signed. See [CODE_SIGNING.md](CODE_SIGNING.md) for the
@@ -94,7 +94,7 @@ To build from source: the Rust toolchain is pinned to 1.100 in `rust-toolchain.t
 installs it on the first build.
 
 ```bash
-git clone https://github.com/DevanshChoubey/lensAI
+git clone https://github.com/DevanshChoubey/kubecortex-ai
 cd lensAI
 cargo build --workspace
 cargo run -p kubecortex-app -- --demo      # fictional clusters, no kubeconfig needed

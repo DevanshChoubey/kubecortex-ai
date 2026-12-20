@@ -60,7 +60,7 @@ fn weekly_shows_what_it_sends_and_each_answer_in_words() {
         .web()
         .update_answered(UpdateOutcome::Newer {
             version: "v9.9.9".to_owned(),
-            url: "https://github.com/DevanshChoubey/lensAI/releases/tag/v9.9.9".to_owned(),
+            url: "https://github.com/DevanshChoubey/kubecortex-ai/releases/tag/v9.9.9".to_owned(),
         });
     h.run_steps(3);
     assert!(shown(&h, "v9.9.9 is available."));

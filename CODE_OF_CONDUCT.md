@@ -22,7 +22,7 @@ can ask a question, report a problem or send a change without being put down.
 ## Reporting
 
 If someone's behaviour worries you, report it privately to the maintainer through
-[a private report](https://github.com/DevanshChoubey/lensAI/security/advisories/new) on this
+[a private report](https://github.com/DevanshChoubey/kubecortex-ai/security/advisories/new) on this
 repository, starting the title with "Conduct:". Reports are read only by the maintainer and kept
 confidential.
 

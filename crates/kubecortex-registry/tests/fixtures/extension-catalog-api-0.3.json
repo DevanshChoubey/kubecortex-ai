@@ -15,7 +15,7 @@
         "prerelease": true
       },
       "testedHost": {
-        "repository": "https://github.com/DevanshChoubey/lensAI",
+        "repository": "https://github.com/DevanshChoubey/kubecortex-ai",
         "revision": "67ef94ad06271813817697e9ee81114cd3bd7876"
       }
     },
@@ -33,7 +33,7 @@
         "prerelease": true
       },
       "testedHost": {
-        "repository": "https://github.com/DevanshChoubey/lensAI",
+        "repository": "https://github.com/DevanshChoubey/kubecortex-ai",
         "revision": "67ef94ad06271813817697e9ee81114cd3bd7876"
       }
     }

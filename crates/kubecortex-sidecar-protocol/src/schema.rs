@@ -213,7 +213,7 @@ pub fn schema() -> Value {
     let mut document = json!({
         "$schema": "http://json-schema.org/draft-07/schema#",
         "$id": format!(
-            "https://raw.githubusercontent.com/DevanshChoubey/lensAI/main/testdata/backend/schemas/{}",
+            "https://raw.githubusercontent.com/DevanshChoubey/kubecortex-ai/main/testdata/backend/schemas/{}",
             schema_file()
         ),
         "title": "KubeCortex sidecar protocol",

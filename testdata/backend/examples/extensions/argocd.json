@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/DevanshChoubey/lensAI/main/testdata/backend/schemas/extension-manifest.v0.4.json",
+  "$schema": "https://raw.githubusercontent.com/DevanshChoubey/kubecortex-ai/main/testdata/backend/schemas/extension-manifest.v0.4.json",
   "id": "org.lensai.argocd",
   "name": "Argo CD",
   "version": "0.4.0",
