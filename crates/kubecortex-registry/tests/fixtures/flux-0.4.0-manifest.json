@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/DevanshChoubey/kubecortex-ai/main/testdata/backend/schemas/extension-manifest.v0.3.json",
+  "$schema": "https://raw.githubusercontent.com/DevanshChoubey/lensAI/main/testdata/backend/schemas/extension-manifest.v0.3.json",
   "id": "org.lensai.flux",
   "name": "Flux",
   "version": "0.4.0",
