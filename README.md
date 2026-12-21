@@ -13,6 +13,10 @@ KubeCortex AI is a local-first Kubernetes desktop app, written in Rust with
 [egui](https://github.com/emilk/egui). It reads your own kubeconfig and talks straight to your API
 servers: no account, no cloud service, no telemetry.
 
+https://github.com/user-attachments/assets/61a0fd52-dc69-480c-96f3-e59fcd94b707
+
+<sub>A one-minute tour. The clusters and data in it are demo data.</sub>
+
 It is built around one promise. A status is shown as current only when it is current. Anything it
 cannot know is shown as unsupported, with the reason. Nothing changes on a cluster without your
 confirmation, and KubeCortex AI never changes a context you flagged as production. See
